@@ -1,7 +1,5 @@
 # DealWatch
 
-[Public application](https://dealwatch.boniluan.com/)
-
 DealWatch is a personalized deal monitoring and notification platform.
 
 The 0.1.0 foundation includes a Django project, a local SQLite database, a development Compose definition and a Telegram proof of concept. The proof of concept monitors one authorized test channel and sends matching publication metadata to one private test chat. See [SPEC.md](SPEC.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md) for product scope and status.
@@ -43,7 +41,7 @@ MVP-A uses the Discovery interface in Brazilian Portuguese. The landing page ill
 
 ## MVP-B validation
 
-The [roadmap](ROADMAP.md#pre-publication-validation) lists the complementary manual checks to perform before publication.
+The [roadmap](ROADMAP.md#pre-worker-activation-validation) lists the complementary manual checks before worker activation.
 
 ## Validate MVP-B with an authorized test source
 
@@ -92,7 +90,7 @@ The price parser requires an explicit `R$` amount. It recognizes common Brazilia
 
 ## Production preparation
 
-MVP-C1 includes a pinned Docker image, Gunicorn, WhiteNoise, isolated production and validation settings, an explicit migration step, and an online SQLite snapshot command.  The image was built and validated against a disposable SQLite database. The 74 automated tests passed, including concurrent web and worker writes inside Docker. Publication and live worker activation require separate approval.
+MVP-C1 includes a pinned Docker image, Gunicorn, WhiteNoise, isolated production and validation settings, an explicit migration step, and an online SQLite snapshot command.  The image was built and validated against a disposable SQLite database. The 74 automated tests passed, including concurrent web and worker writes inside Docker. MVP-C2 publishes the web at [dealwatch.boniluan.com](https://dealwatch.boniluan.com/) using the private Nginx edge and a fresh production SQLite database.  Worker activation awaits separate approval.
 
 ## Isolated Compose development
 

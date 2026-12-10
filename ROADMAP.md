@@ -5,8 +5,10 @@
 3. **MVP-A, web and alert management — complete.** Public introduction, Django-managed accounts, private alert CRUD and dashboard, and administrative source catalog. The operator approved Discovery and verified the recorded [browser flows](README.md#mvp-a-validation).
 4. **MVP-B, worker integration — complete.** The operator validated the main flow with the authorized DealWatch Lab and received the four expected notifications. Automated tests cover independent checkpoints, user isolation and restart deduplication. See the [validation record](README.md#mvp-b-validation).
 5. **MVP-C1, production preparation — complete.** The release image, isolated Compose validation, simulated worker and database restore are documented in
+6. **MVP-C2, internal production deployment — complete.** The `dealwatch` Compose project runs web only. See
+8. **Production worker activation — pending approval.** Complete the remaining controlled checks before enabling production Telegram collection and delivery.
 
-## Pre-publication validation
+## Pre-worker-activation validation
 
 - Test two authorized sources running together and two accounts linked to distinct chats. Confirm independent cursors and verify isolation in both Telegram and the web history.
 - Exercise unlinking and relinking, conflicting chat ownership, source revocation, and restarts with pending deliveries in a controlled validation environment.
@@ -20,4 +22,3 @@
 - Institutional banner and Open Graph image.
 - LinkedIn materials.
 - GitHub profile README update.
-- Future publication at `dealwatch.boniluan.com`.

@@ -29,7 +29,7 @@ The worker visits explicitly authorized active sources and reads each source on 
 
 ## MVP-C1 operational scope
 
-The release uses a shared non-root Docker image for web and worker, a read-only root filesystem, private credentials, explicit migrations and consistent SQLite snapshots. The validation environment runs independently with synthetic data. The future public domain, HTTPS edge and live worker activation remain deployment tasks.
+The release uses a shared non-root Docker image for web and worker, a read-only root filesystem, private credentials, explicit migrations and consistent SQLite snapshots. The validation environment runs independently with synthetic data. MVP-C2 publishes the web at dealwatch.boniluan.com with HTTPS, restricted proxy trust and daily SQLite backups. Live production worker activation requires separate approval.
 
 ## Candidate sources
 

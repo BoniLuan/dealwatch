@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DealWatch">
+<path fill="#241f1c" d="M0 0h512v512H0z"/><circle cx="256" cy="256" r="180" fill="#372923" stroke="#785044" stroke-width="2"/>
+<g transform="translate(112 112) scale(4.5)">
+<rect width="64" height="64" rx="16" fill="#bc3c0c"/>
+<path d="M15 23a3 3 0 0 1 3-3h13l15 15a3 3 0 0 1 0 4L35 50a3 3 0 0 1-4 0L15 34Z" fill="none" stroke="#fff7ec" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="23" cy="28" r="2.8" fill="#fff7ec"/>
+<path d="M37 16a13 13 0 0 1 11 11m-11-5a7 7 0 0 1 5 5" fill="none" stroke="#ffcd9f" stroke-width="3.3" stroke-linecap="round"/>
+</g>
+</svg>

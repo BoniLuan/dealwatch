@@ -1,6 +1,6 @@
 {% load i18n static %}
 <aside class="app-sidebar">
-  <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo.svg' %}" alt="DealWatch" width="169" height="40"></a>
+  <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo.svg' %}" alt="DealWatch" width="176" height="44"></a>
   <nav class="app-nav" aria-label="{% trans 'Área de trabalho' %}">
     {% with route=request.resolver_match.view_name namespace=request.resolver_match.namespace %}
       <a href="{% url 'monitoring:history' %}"{% if route == "monitoring:history" %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="grid" only %}{% trans "Visão geral" %}</a>

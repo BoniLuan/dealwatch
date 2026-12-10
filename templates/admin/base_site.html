@@ -16,13 +16,14 @@
 {% block extrahead %}
   {{ block.super }}
   <link rel="icon" type="image/svg+xml" href="{% static 'discovery/mark.svg' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'discovery/apple-touch-icon.png' %}">
   <script src="{% static 'discovery/admin-console.js' %}" defer></script>
 {% endblock %}
 
 {% block branding %}
   <div id="site-name">
     <a href="{% url 'admin:index' %}">
-      <img src="{% static 'discovery/logo-dark.svg' %}" alt="DealWatch" width="169" height="40">
+      <img src="{% static 'discovery/logo-dark.svg' %}" alt="DealWatch" width="176" height="44">
       <span>{% trans "Administração" %}</span>
     </a>
   </div>

@@ -21,6 +21,18 @@ class AccountTests(TestCase):
         self.assertNotContains(response, "Fonte administrativa")
         self.assertNotContains(response, "@private_candidate")
 
+    def test_public_brand_assets_and_signed_in_call_to_action(self):
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, 'property="og:image"')
+        self.assertContains(response, "http://testserver/static/discovery/og-image.png")
+        self.assertContains(response, 'rel="apple-touch-icon"')
+        self.assertContains(response, "dados ilustrativos")
+        self.assertNotContains(response, reverse("monitoring:history"))
+        self.client.force_login(self.user)
+        signed_in = self.client.get(reverse("home"))
+        self.assertContains(signed_in, reverse("monitoring:history"))
+        self.assertNotContains(signed_in, "Acessar minha conta")
+
     def test_login_with_error_and_logout_via_post(self):
         url = reverse("login")
         self.assertContains(self.client.get(url), "Entrar")

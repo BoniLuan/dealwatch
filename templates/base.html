@@ -5,8 +5,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf7f2">
+  {% block metadata %}{% endblock %}
   <title>{% block title %}DealWatch — Monitoramento de ofertas{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'discovery/mark.svg' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'discovery/apple-touch-icon.png' %}">
   <link rel="stylesheet" href="{% static 'dealwatch.css' %}">
 </head>
 <body>
@@ -28,11 +30,10 @@
   {% else %}
   <header class="site-header">
     <nav class="shell top-nav" aria-label="{% trans 'Navegação principal' %}">
-      <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo.svg' %}" alt="DealWatch" width="169" height="40"></a>
+      <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo.svg' %}" alt="DealWatch" width="176" height="44"></a>
       {% if request.resolver_match.url_name == 'home' %}
         <div class="section-nav">
           <a href="#como-funciona">{% trans "Como funciona" %}</a>
-          <a href="#recursos">{% trans "Recursos" %}</a>
         </div>
       {% endif %}
       <div class="nav-actions">
@@ -54,7 +55,7 @@
   </main>
   <footer class="site-footer">
     <div class="shell footer-inner">
-      <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo-dark.svg' %}" alt="DealWatch" width="169" height="40"></a>
+      <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo-dark.svg' %}" alt="DealWatch" width="176" height="44"></a>
       <p>{% trans "Projeto pessoal de engenharia de software." %}</p>
     </div>
   </footer>

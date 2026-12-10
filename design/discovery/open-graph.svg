@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="DealWatch, alertas personalizados no Telegram">
+<path fill="#faf5ee" d="M0 0h1200v630H0z"/>
+<path fill="#24211f" d="M827 0h373v630H720z"/>
+<path d="M803 0 696 630M821 0 714 630" stroke="#efcfb6" stroke-width="2"/>
+<g transform="translate(73 76) scale(.9)">
+<rect width="64" height="64" rx="16" fill="#bc3c0c"/>
+<path d="M15 23a3 3 0 0 1 3-3h13l15 15a3 3 0 0 1 0 4L35 50a3 3 0 0 1-4 0L15 34Z" fill="none" stroke="#fff7ec" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="23" cy="28" r="2.8" fill="#fff7ec"/>
+<path d="M37 16a13 13 0 0 1 11 11m-11-5a7 7 0 0 1 5 5" fill="none" stroke="#ffcd9f" stroke-width="3.3" stroke-linecap="round"/>
+</g>
+<path transform="translate(148 86) scale(1.14)" d="M3 29V4h6c8 0 13 5 13 12.5S17 29 9 29H3Z M42 26a9 9 0 0 1-6 3c-5 0-9-4-9-9s4-9 8-9 8 4 8 9H27 M48 14a8 8 0 0 1 7-3c5 0 7 2.5 7 7v11m0-8c-2-2-6-2-9-1s-5 3-5 5 2 4 6 4c3 0 6-2 8-4 M69 4v25 M75 4l6 25 7-18 7 18 6-25 M105 14a8 8 0 0 1 7-3c5 0 7 2.5 7 7v11m0-8c-2-2-6-2-9-1s-5 3-5 5 2 4 6 4c3 0 6-2 8-4 M128 6v17c0 4 1 6 5 6h2m-11-17h11 M152 14a8 8 0 0 0-6-3c-5 0-8 4-8 9s3 9 8 9a8 8 0 0 0 6-3 M158 4v25m0-13c2-3 4-5 8-5s6 3 6 7v11" fill="none" stroke="#24211f" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+<g font-family="system-ui,sans-serif" font-size="68" font-weight="750" letter-spacing="-2.5">
+<text x="73" y="272" fill="#24211f">Você escolhe</text>
+<text x="73" y="353" fill="#24211f">o que procura.</text>
+<text x="73" y="452" fill="#bc3c0c" font-size="48">O DealWatch acompanha.</text>
+</g>
+<text x="74" y="533" font-family="system-ui,sans-serif" font-size="25" fill="#685247">Alertas personalizados no Telegram</text>
+<circle cx="986" cy="311" r="147" fill="#382d27" stroke="#563f34" stroke-width="2"/>
+<circle cx="986" cy="311" r="174" fill="none" stroke="#563f34" stroke-width="2"/>
+<g transform="translate(874 199) scale(3.5)">
+<rect width="64" height="64" rx="16" fill="#bc3c0c"/>
+<path d="M15 23a3 3 0 0 1 3-3h13l15 15a3 3 0 0 1 0 4L35 50a3 3 0 0 1-4 0L15 34Z" fill="none" stroke="#fff7ec" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="23" cy="28" r="2.8" fill="#fff7ec"/>
+<path d="M37 16a13 13 0 0 1 11 11m-11-5a7 7 0 0 1 5 5" fill="none" stroke="#ffcd9f" stroke-width="3.3" stroke-linecap="round"/>
+</g>
+</svg>

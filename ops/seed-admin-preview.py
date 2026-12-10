@@ -11,11 +11,14 @@ from django.db import transaction
 from django.utils import timezone
 
 from alerts.models import Alert
-from monitoring.models import CollectedPublication, Delivery, TelegramSource, WorkerState
+from monitoring.models import AlertMatch, CollectedPublication, Delivery, TelegramLink, TelegramSource, WorkerState
 
 root = Path(settings.BASE_DIR) / ".local"
 database = Path(settings.DATABASES["default"]["NAME"]).resolve()
-allowed = {root / name / "dealwatch.sqlite3" for name in ("admin-preview", "admin-preview-stale")}
+allowed = {
+    root / name / "dealwatch.sqlite3"
+    for name in ("admin-preview", "admin-preview-stale", "visual-preview")
+}
 if not (
     os.environ.get("DJANGO_SETTINGS_MODULE") == "config.settings"
     and database in allowed
@@ -25,7 +28,7 @@ if not (
 
 users = get_user_model().objects
 if users.filter(username__in=("discovery-admin", "discovery-staff", "discovery-reader")).count() == 3:
-    print("Discovery Dark preview already populated.")
+    print("Discovery preview already populated.")
     raise SystemExit(0)
 if users.exists() or TelegramSource.objects.exists() or WorkerState.objects.exists():
     raise SystemExit("Refusing to write to a nonempty database.")
@@ -37,7 +40,9 @@ with transaction.atomic():
     staff = users.create_user("discovery-staff", is_staff=True)
     reader = users.create_user("discovery-reader")
     staff.user_permissions.add(Permission.objects.get(content_type__app_label="monitoring", codename="view_telegramsource"))
-    Alert.objects.create(owner=reader, name="Alerta de notebook", required_terms="ssd|16 GB")
+    reader_alert = Alert.objects.create(
+        owner=reader, name="Notebook com SSD e 16 GB", required_terms="ssd|16 GB", max_price_cents=380000,
+    )
     Alert.objects.create(owner=reader, name="Alerta de monitor", required_terms="monitor", is_active=False)
     WorkerState.objects.create(
         heartbeat_at=now - timedelta(minutes=20) if stale else now,
@@ -55,10 +60,24 @@ with transaction.atomic():
     TelegramSource.objects.create(name="Fonte em revisão", identifier="@synthetic_admin_review")
     TelegramSource.objects.create(name="Arquivo do laboratório", identifier="@synthetic_admin_archive",
                                   is_active=False, is_authorized=True)
-    for index, status in enumerate(Delivery.Status, start=119):
+    integrated = database.parent.name == "visual-preview"
+    if integrated:
+        TelegramLink.objects.create(user=reader, chat_id=1, linked_at=now - timedelta(days=5))
+    statuses = tuple(Delivery.Status) * (2 if integrated else 1)
+    for offset, status in enumerate(statuses):
+        index = 119 + offset
+        published = now - timedelta(days=offset // 3 if integrated else 0, minutes=index)
         post = CollectedPublication.objects.create(
-            source=lab, peer_id=-100000001, message_id=index, published_at=now - timedelta(minutes=index),
-            price_cents=49990 + index * 100,
+            source=lab, peer_id=-100000001, message_id=index, published_at=published,
+            price_cents=None if integrated and offset % 4 == 1 else 49990 + index * 100,
         )
-        Delivery.objects.create(publication=post, user=operator, link_id_at_match=1, linked_at_match=now, status=status)
-print("Discovery Dark preview populated. Set passwords interactively for the synthetic admin and staff.")
+        delivery = Delivery.objects.create(
+            publication=post, user=reader if integrated else operator, link_id_at_match=1,
+            linked_at_match=now, status=status,
+        )
+        if integrated:
+            Delivery.objects.filter(pk=delivery.pk).update(created_at=published, updated_at=published)
+            AlertMatch.objects.create(
+                delivery=delivery, alert=reader_alert, name=reader_alert.name, alert_updated_at=reader_alert.updated_at,
+            )
+print("Discovery preview populated. Choose passwords interactively for the synthetic accounts.")

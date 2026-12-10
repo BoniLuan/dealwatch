@@ -90,6 +90,10 @@ Use `Ctrl+C` to stop the worker. Wait for the baseline log before publishing the
 
 The price parser requires an explicit `R$` amount. It recognizes common Brazilian values and some installment markers. Multiple distinct totals, ranges, qualifying values and unsupported amounts can yield no price. It skips unsupported offers rather than calculating prices or converting payment conditions. Without a price cap, textual matches can still trigger an alert. A rejected or uncertain delivery remains visible in local history and does not get an automatic retry.
 
+## Production preparation
+
+MVP-C1 includes a pinned Docker image, Gunicorn, WhiteNoise, isolated production and validation settings, an explicit migration step, and an online SQLite snapshot command.  The image was built and validated against a disposable SQLite database. The 74 automated tests passed, including concurrent web and worker writes inside Docker. Publication and live worker activation require separate approval.
+
 ## Isolated Compose development
 
 Prepare `.local/data` for the Compose bind mount. Prepare the private Telegram config only if you intend to run a worker. Compose defaults to the integrated worker and shared local data volume. Use a non-root host user and export the UID/GID before starting the project. Use either the host worker or the Compose worker for the same data and session.

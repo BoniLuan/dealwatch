@@ -1,0 +1,14 @@
+services:
+  web:
+    restart: "no"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.validation
+      DEALWATCH_ALLOWED_HOSTS: ""
+      DEALWATCH_TRUSTED_PROXY_IPS: ""
+    ports:
+      - "127.0.0.1:${DEALWATCH_VALIDATION_PORT:-18090}:8000"
+    healthcheck:
+      interval: 2s
+  worker:
+    restart: "no"
+    network_mode: none

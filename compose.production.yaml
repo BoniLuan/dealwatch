@@ -1,0 +1,70 @@
+name: dealwatch
+
+x-runtime: &runtime
+  image: "${DEALWATCH_IMAGE:-dealwatch:0.1.0-c1}"
+  user: "${DEALWATCH_UID:-1000}:${DEALWATCH_GID:-1000}"
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=32m,mode=1777"]
+  mem_limit: 320m
+  cpus: 0.75
+  pids_limit: 48
+  restart: "on-failure:5"
+  logging:
+    driver: json-file
+    options:
+      max-size: "5m"
+      max-file: "3"
+
+x-data: &data
+  type: bind
+  source: "${DEALWATCH_STORAGE:-./.local/runtime/data}"
+  target: /app/.local/data
+  bind:
+    create_host_path: false
+
+services:
+  web:
+    <<: *runtime
+    command: ["python", "-m", "gunicorn", "-c", "config/gunicorn.py", "config.wsgi:application"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      DJANGO_SETTINGS_MODULE: config.production
+      DEALWATCH_SECRET_KEY_FILE: /run/secrets/web_key
+      DEALWATCH_ALLOWED_HOSTS: "${DEALWATCH_ALLOWED_HOSTS:-}"
+      DEALWATCH_CSRF_TRUSTED_ORIGINS: "${DEALWATCH_CSRF_TRUSTED_ORIGINS:-}"
+      DEALWATCH_TRUSTED_PROXY_IPS: "${DEALWATCH_TRUSTED_PROXY_IPS:-}"
+      DEALWATCH_HSTS_SECONDS: "${DEALWATCH_HSTS_SECONDS:-0}"
+      DEALWATCH_BOT_USERNAME: "${DEALWATCH_BOT_USERNAME:-DealWatchExampleBot}"
+    volumes: [*data]
+    secrets: [web_key]
+    healthcheck:
+      test: ["CMD", "python", "-m", "config.healthcheck"]
+      interval: 15s
+      timeout: 4s
+      retries: 3
+      start_period: 10s
+
+  worker:
+    <<: *runtime
+    profiles: [telegram]
+    stop_grace_period: 45s
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings
+      DEALWATCH_BOT_USERNAME: "${DEALWATCH_BOT_USERNAME:-DealWatchExampleBot}"
+    entrypoint: ["/bin/sh", "-ec", "umask 077; set -a; . /app/.local/telegram/worker.env; exec \"$@\"", "dealwatch-worker"]
+    command: ["python", "manage.py", "telegram_worker"]
+    volumes:
+      - *data
+      - type: bind
+        source: "${DEALWATCH_WORKER_PRIVATE:-./.local/runtime/telegram}"
+        target: /app/.local/telegram
+        bind:
+          create_host_path: false
+
+secrets:
+  web_key:
+    file: "${DEALWATCH_WEB_SECRET_FILE:-./.local/runtime/web-secret-key}"

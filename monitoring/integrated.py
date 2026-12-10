@@ -1,4 +1,5 @@
 import asyncio
+import signal
 
 from asgiref.sync import sync_to_async
 from django.db import OperationalError
@@ -41,11 +42,21 @@ async def heartbeat(db):
 
 async def run_worker(client, bot, bot_id):
     await db_call(start_worker, bot_id, timezone.now())
+    stopping = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    loop.add_signal_handler(signal.SIGTERM, stopping.set)
     try:
         async with asyncio.TaskGroup() as tasks:
-            tasks.create_task(collect_forever(client, db_call))
-            tasks.create_task(poll_bot(bot, db_call))
-            tasks.create_task(send_forever(bot, db_call))
-            tasks.create_task(heartbeat(db_call))
+            background = [
+                tasks.create_task(collect_forever(client, db_call)),
+                tasks.create_task(poll_bot(bot, db_call)),
+                tasks.create_task(heartbeat(db_call)),
+            ]
+            tasks.create_task(send_forever(bot, db_call, stopping))
+            await stopping.wait()
+            # Let a claimed delivery finish and commit its result on SIGTERM.
+            for task in background:
+                task.cancel()
     finally:
+        loop.remove_signal_handler(signal.SIGTERM)
         await client.disconnect()

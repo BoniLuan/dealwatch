@@ -10,11 +10,9 @@ from telethon.tl.types import Channel
 
 from .filters import extract_price, format_brl
 from .models import ChannelProgress, Publication
+from .policy import POLL_SECONDS, RECOVERY_WINDOW, RETENTION
 
 logger = logging.getLogger(__name__)
-RECOVERY_WINDOW = timedelta(hours=6)
-RETENTION = timedelta(days=90)
-POLL_SECONDS = 15
 SCAN_LIMIT = 500
 SEND_LIMIT = 5
 Status = Publication.Status

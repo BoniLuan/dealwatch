@@ -1,5 +1,6 @@
 **
 !requirements.txt
+!requirements-build.txt
 !manage.py
 !config/
 !config/*.py
@@ -18,3 +19,9 @@
 **/*.session*
 **/*.sqlite*
 **/*.db
+**/.git
+**/.venv
+**/*.db-*
+**/*.pem
+**/*.key
+**/*.log

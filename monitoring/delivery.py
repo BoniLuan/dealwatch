@@ -106,11 +106,14 @@ def finish_delivery(pk, result, now):
         WorkerState.objects.filter(pk=1).update(**fields)
 
 
-async def send_forever(bot, db):
-    while True:
+async def send_forever(bot, db, stopping):
+    while not stopping.is_set():
         claimed = await db(claim_next, timezone.now())
         if claimed:
             pk, chat_id, message = claimed
             result = await asyncio.to_thread(bot.send, chat_id, message)
             await db(finish_delivery, pk, result, timezone.now())
-        await asyncio.sleep(SEND_SPACING if claimed else 2)
+        try:
+            await asyncio.wait_for(stopping.wait(), timeout=SEND_SPACING if claimed else 2)
+        except TimeoutError:
+            pass

@@ -12,7 +12,7 @@ from django.views.generic import ListView
 
 from .linking import BOT_USERNAME_PATTERN, issue_code, unlink
 from .models import Delivery, TelegramLink
-from .worker import RETENTION
+from .policy import RETENTION
 
 
 @login_required

@@ -4,6 +4,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+!.env.production.example
 *.env
 .local/
 *.sqlite
@@ -21,6 +22,7 @@ htmlcov/
 build/
 dist/
 *.egg-info/
+/staticfiles/
 
 # Runtime secrets and generated private data
 /private/

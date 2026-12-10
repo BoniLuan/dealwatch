@@ -74,7 +74,7 @@ with connection.cursor() as cursor:
 
 class SQLiteConcurrencyTests(SimpleTestCase):
     def test_web_and_worker_write_from_independent_processes(self):
-        private_directory = settings.BASE_DIR / ".local"
+        private_directory = Path(os.environ.get("TMPDIR") or settings.BASE_DIR / ".local")
         private_directory.mkdir(exist_ok=True)
         with TemporaryDirectory(prefix="concurrency-", dir=private_directory) as directory:
             environment = dict(os.environ, DEALWATCH_DATA_DIR=directory)

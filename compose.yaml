@@ -1,0 +1,47 @@
+name: dealwatch-dev
+
+x-dealwatch: &dealwatch
+  build: .
+  image: dealwatch-dev:0.1.0
+  user: "${DEALWATCH_UID:-1000}:${DEALWATCH_GID:-1000}"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options:
+      max-size: "5m"
+      max-file: "2"
+
+services:
+  web:
+    <<: *dealwatch
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000", "--noreload"]
+    volumes:
+      - type: bind
+        source: ./.local/data
+        target: /app/.local/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz/', timeout=2)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  worker:
+    <<: *dealwatch
+    profiles: [telegram]
+    entrypoint: ["/bin/sh", "-ec", "set -a; . /app/.local/telegram/worker.env; exec \"$@\"", "dealwatch-worker"]
+    command: ["python", "manage.py", "telegram_poc", "watch"]
+    volumes:
+      - type: bind
+        source: ./.local/data
+        target: /app/.local/data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./.local/telegram
+        target: /app/.local/telegram
+        bind:
+          create_host_path: false

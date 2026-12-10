@@ -1,0 +1,39 @@
+# DealWatch specification
+
+Version target: 0.1.0. DealWatch is a personalized deal monitoring and notification platform for personal use and portfolio demonstration.
+
+## Approved product scope
+
+- A public introduction and a private area with login and logout. An administrator creates users and manages sources. Each user owns their alerts, preferences, Telegram link and history.
+- Alerts support creation, editing, deletion, pausing, all required terms, any alternative term, forbidden terms and an optional maximum price. Product types, model names and target prices come from configuration.
+- Collect new publications using Telethon and send alerts through Telegram Bot API. Maintain basic match and delivery history, prevent duplicate delivery and report worker health.
+- Limit recovery to the latest six hours. Retain notification history for 90 days. Record ambiguous delivery outcomes without an automatic retry.
+- Include the source and original link when available and permitted. Explain that the price and availability come from the source and DealWatch has not verified them.
+- Use Brazilian Portuguese for the initial interface. Support English in a later milestone. The application uses free Telegram APIs.
+
+## Validated proof of concept
+
+One authorized public broadcast channel, one filter and one private test bot destination configured locally. The worker accepts text and media captions, normalizes case and accents, and matches whole words or phrases. The optional BRL price cap is inclusive. Missing or ambiguous totals fail the cap. Recovery, delivery states and limits are described in ARCHITECTURE.md.
+
+The operator validated the live collection and delivery flow on the authorized test channel. See the [validation record](README.md#proof-of-concept-validation).
+
+The local web process exposes a liveness endpoint. User accounts, alert CRUD, source administration, bot linking and the public portfolio page are planned for the MVP.
+
+## Candidate sources
+
+## Example alert configuration
+
+Split inverter air conditioner, 12,000 BTU, cooling only, 220 V.
+
+| Model | Example target |
+| --- | --- |
+| Midea AI Ecomaster 38EZVCA12M5 | R$ 1.900 Pix or R$ 2.000 interest-free |
+| Gree G-Side Auto | R$ 1.850 Pix or R$ 1.950 with favorable payment terms |
+| LG Dual Inverter Voice +AI | R$ 2.000 interest-free |
+| Samsung WindFree AI AR12DYFAAWKNAZ | R$ 1.800 |
+| Samsung WindFree AI Pro | R$ 2.000 |
+| Elgin Eco III Wi-Fi | R$ 1.750 |
+| Electrolux MaxComfort NI12F/NE12F | R$ 1.600 |
+| Hisense Hi-Efficiency | R$ 1.950 |
+
+Payment-specific limits are examples for future configuration. The proof of concept supports a single maximum and basic recognition of totals and installment amounts.

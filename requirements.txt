@@ -1,0 +1,8 @@
+# Runtime dependencies and transitive pins for Python 3.14 on Linux.
+asgiref==3.13.0
+Django==5.2.20
+pyaes==1.6.1
+pyasn1==0.6.5
+rsa==4.9.1
+sqlparse==0.6.1
+Telethon==1.46.0

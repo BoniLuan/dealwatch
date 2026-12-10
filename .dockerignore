@@ -1,0 +1,14 @@
+**
+!requirements.txt
+!manage.py
+!config/
+!config/*.py
+!monitoring/
+!monitoring/**
+**/__pycache__/
+**/.local/
+**/.env*
+**/*.env
+**/*.session*
+**/*.sqlite*
+**/*.db

@@ -1,0 +1,110 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block bodyclass %}{{ block.super }} discovery-index{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block content_title %}
+  <header class="console-heading">
+    <h1>{{ title }}</h1>
+    <p>{% trans "Acompanhe a coleta e as entregas do DealWatch." %}</p>
+  </header>
+{% endblock %}
+
+{% block content %}
+  {% if worker %}
+    <section class="console-worker console-panel" aria-labelledby="worker-title">
+      <div class="console-worker-main">
+        <span class="console-icon">{% include "components/icon.html" with name="radar" only %}</span>
+        <div>
+          <h2 id="worker-title">Worker</h2>
+          <p class="admin-state admin-state--{{ worker.tone }}">{{ worker.state }}</p>
+        </div>
+      </div>
+      <dl>
+        <div>
+          <dt>{% trans "Último heartbeat" %}</dt>
+          <dd>{% if worker.heartbeat %}<time datetime="{{ worker.heartbeat|date:'c' }}">{{ worker.heartbeat|date:"d/m/Y H:i:s T" }}</time>{% else %}{% trans "Sem registro" %}{% endif %}</dd>
+        </div>
+        <div>
+          <dt>{% trans "Última falha registrada" %}</dt>
+          <dd>{% if worker.failure_at %}<time datetime="{{ worker.failure_at|date:'c' }}">{{ worker.failure_at|date:"d/m/Y H:i:s T" }}</time>{% else %}{% trans "Sem registro" %}{% endif %}</dd>
+        </div>
+      </dl>
+      {% if worker.tone == "warning" %}
+        <p class="console-note">{% blocktrans with seconds=worker.window_seconds %}Último sinal há mais de {{ seconds }} segundos. O atraso por si só não confirma que o processo parou.{% endblocktrans %}</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if source_totals or delivery_totals or active_users != None or active_alerts != None %}
+    <section aria-labelledby="metrics-title">
+      <h2 id="metrics-title" class="console-section-title">{% trans "Indicadores" %}</h2>
+      <dl class="console-metrics">
+        {% if source_totals %}
+          <div><dt>{% trans "Fontes aptas à coleta" %}</dt><dd>{{ source_totals.eligible }}</dd></div>
+          <div{% if source_totals.issues %} class="metric-warning"{% endif %}><dt>{% trans "Fontes com falha de coleta" %}</dt><dd>{{ source_totals.issues }}</dd></div>
+        {% endif %}
+        {% if delivery_totals %}
+          <div><dt>{% trans "Entregas pendentes" %}</dt><dd>{{ delivery_totals.pending }}</dd></div>
+          <div{% if delivery_totals.failed %} class="metric-error"{% endif %}><dt>{% trans "Entregas com falha" %}</dt><dd>{{ delivery_totals.failed }}</dd></div>
+        {% endif %}
+        {% if active_users != None %}<div><dt>{% trans "Usuários ativos" %}</dt><dd>{{ active_users }}</dd></div>{% endif %}
+        {% if active_alerts != None %}<div><dt>{% trans "Alertas ativos" %}</dt><dd>{{ active_alerts }}</dd></div>{% endif %}
+      </dl>
+    </section>
+  {% endif %}
+
+  {% if source_totals %}
+    <section class="console-panel console-sources" aria-labelledby="sources-title">
+      <div class="console-panel-heading">
+        <div>
+          <h2 id="sources-title">{% trans "Fontes monitoradas" %}</h2>
+          <p>{% trans "Até seis fontes, com prioridade para canais aptos e falhas de coleta." %}</p>
+        </div>
+        <a class="console-link" href="{% url 'admin:monitoring_telegramsource_changelist' %}">{% trans "Gerenciar fontes" %}{% include "components/icon.html" with name="arrow" only %}</a>
+      </div>
+      {% if sources %}
+        <div class="console-table-scroll" tabindex="0" role="region" aria-labelledby="sources-title">
+          <table class="console-table" role="table">
+            <thead role="rowgroup"><tr role="row">
+              <th scope="col" role="columnheader">{% trans "Fonte" %}</th>
+              <th scope="col" role="columnheader">{% trans "Ativação" %}</th>
+              <th scope="col" role="columnheader">{% trans "Autorização" %}</th>
+              <th scope="col" role="columnheader">{% trans "Última coleta bem-sucedida" %}</th>
+              <th scope="col" role="columnheader">Checkpoint</th>
+              <th scope="col" role="columnheader">{% trans "Coleta" %}</th>
+            </tr></thead>
+            <tbody role="rowgroup">{% for source in sources %}
+              <tr role="row">
+                <th scope="row" role="rowheader"><a href="{% url 'admin:monitoring_telegramsource_change' source.pk %}">{{ source.name }}</a></th>
+                <td role="cell"><span class="console-cell-label" aria-hidden="true">{% trans "Ativação" %}</span>{% if source.is_active %}{% trans "Ativa" %}{% else %}{% trans "Inativa" %}{% endif %}</td>
+                <td role="cell"><span class="console-cell-label" aria-hidden="true">{% trans "Autorização" %}</span>{% if source.is_authorized %}{% trans "Autorizada" %}{% else %}{% trans "Não autorizada" %}{% endif %}</td>
+                <td role="cell"><span class="console-cell-label" aria-hidden="true">{% trans "Última coleta bem-sucedida" %}</span>{% if source.last_success_at %}<time datetime="{{ source.last_success_at|date:'c' }}">{{ source.last_success_at|date:"d/m/Y H:i T" }}</time>{% else %}{% trans "Sem registro" %}{% endif %}</td>
+                <td role="cell"><span class="console-cell-label" aria-hidden="true">Checkpoint</span>{{ source.cursor|default_if_none:"—" }}</td>
+                <td class="console-collection-state" role="cell"><span class="console-cell-label" aria-hidden="true">{% trans "Coleta" %}</span>{% if not source.is_active or not source.is_authorized %}
+                  <span class="admin-state admin-state--neutral">{% trans "Fora da coleta" %}</span>
+                {% elif source.collection_issue %}
+                  <span class="admin-state admin-state--warning">{% trans "Falha registrada" %}</span>
+                {% elif source.last_success_at %}
+                  <span class="admin-state admin-state--success">{% trans "Última coleta OK" %}</span>
+                {% else %}
+                  <span class="admin-state admin-state--neutral">{% trans "Sem registro" %}</span>
+                {% endif %}</td>
+              </tr>
+            {% endfor %}</tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="console-empty">{% trans "Nenhuma fonte cadastrada." %}</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if not worker and not source_totals and not delivery_totals and active_users == None and active_alerts == None %}
+    <section class="console-panel console-empty">
+      <h2>{% trans "Sem indicadores disponíveis" %}</h2>
+      {% if discovery_groups %}<p>{% trans "Use o menu para acessar os registros disponíveis para sua conta." %}</p>
+      {% else %}<p>{% trans "Sua conta não tem acesso aos registros administrativos." %}</p>{% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

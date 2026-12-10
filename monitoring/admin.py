@@ -1,12 +1,15 @@
 from django.contrib import admin
 from django.db import transaction
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
-from .models import Delivery, TelegramSource, WorkerState
+from config.admin_models import OperationalReadOnlyAdmin
+
+from .models import CollectedPublication, Delivery, TelegramSource, WorkerState
 
 SOURCE_HEALTH = (
-    "peer_id", "cursor", "last_attempt_at", "last_success_at", "last_failure_at", "last_failure", "last_gap_at",
+    "cursor", "last_attempt_at", "last_success_at", "last_failure_at", "last_failure", "last_gap_at",
 )
 
 
@@ -51,19 +54,21 @@ class TelegramSourceAdmin(admin.ModelAdmin):
 
 
 @admin.register(WorkerState)
-class WorkerStateAdmin(admin.ModelAdmin):
-    list_display = ("heartbeat_at", "last_failure_at", "last_failure", "pending_count", "oldest_pending_age")
+class WorkerStateAdmin(OperationalReadOnlyAdmin):
+    list_display = ("heartbeat_at", "last_failure_at", "last_failure")
     fields = (*list_display, "collection_after", "send_after")
-    readonly_fields = fields
+    readonly_fields = (*fields, "pending_count", "oldest_pending_age")
 
-    def has_add_permission(self, request):
-        return False
+    def delivery_metrics(self, request):
+        if self.admin_site.get_model_admin(Delivery).has_view_or_change_permission(request):
+            return ("pending_count", "oldest_pending_age")
+        return ()
 
-    def has_change_permission(self, request, obj=None):
-        return False
+    def get_list_display(self, request):
+        return (*self.list_display, *self.delivery_metrics(request))
 
-    def has_delete_permission(self, request, obj=None):
-        return False
+    def get_fields(self, request, obj=None):
+        return (*self.fields, *self.delivery_metrics(request))
 
     @admin.display(description=_("Entregas pendentes"))
     def pending_count(self, obj):
@@ -73,3 +78,37 @@ class WorkerStateAdmin(admin.ModelAdmin):
     def oldest_pending_age(self, obj):
         first = Delivery.objects.filter(status=Delivery.Status.PENDING).order_by("created_at").first()
         return str(timezone.now() - first.created_at).split(".")[0] if first else "—"
+
+
+@admin.register(Delivery)
+class DeliveryAdmin(OperationalReadOnlyAdmin):
+    list_display = ("state", "created_at", "updated_at")
+    fields = ("state", "created_at", "updated_at", "reason", "error_code")
+    readonly_fields = fields
+    list_filter = ("status",)
+    ordering = ("-created_at", "-pk")
+
+    @admin.display(description=_("Estado"), ordering="status")
+    def state(self, obj):
+        return format_html('<span class="admin-state admin-state--{}">{}</span>', obj.status, obj.get_status_display())
+
+
+@admin.register(CollectedPublication)
+class CollectedPublicationAdmin(OperationalReadOnlyAdmin):
+    list_display = ("message_id", "published_at", "price_cents")
+    fields = list_display
+    readonly_fields = (*fields, "source")
+    search_fields = ("=message_id",)
+    ordering = ("-published_at", "-pk")
+
+    def can_view_source(self, request):
+        return self.admin_site.get_model_admin(TelegramSource).has_view_or_change_permission(request)
+
+    def get_list_display(self, request):
+        return (*self.list_display, "source") if self.can_view_source(request) else self.list_display
+
+    def get_list_select_related(self, request):
+        return ("source",) if self.can_view_source(request) else ()
+
+    def get_fields(self, request, obj=None):
+        return (*self.fields, "source") if self.can_view_source(request) else self.fields

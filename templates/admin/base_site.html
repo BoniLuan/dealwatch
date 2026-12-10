@@ -3,15 +3,68 @@
 
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | DealWatch{% endblock %}
 
+{% block dark-mode-vars %}
+  <script src="{% static 'discovery/admin-theme.js' %}"></script>
+  {{ block.super }}
+{% endblock %}
+
+{% block responsive %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'discovery/admin.css' %}">
+{% endblock %}
+
 {% block extrahead %}
   {{ block.super }}
   <link rel="icon" type="image/svg+xml" href="{% static 'discovery/mark.svg' %}">
-  <link rel="stylesheet" href="{% static 'discovery/admin.css' %}">
+  <script src="{% static 'discovery/admin-console.js' %}" defer></script>
 {% endblock %}
 
 {% block branding %}
   <div id="site-name">
-    <a href="{% url 'admin:index' %}"><img src="{% static 'discovery/logo-dark.svg' %}" alt="{% trans 'Administração do DealWatch' %}" width="169" height="40"></a>
+    <a href="{% url 'admin:index' %}">
+      <img src="{% static 'discovery/logo-dark.svg' %}" alt="DealWatch" width="169" height="40">
+      <span>{% trans "Administração" %}</span>
+    </a>
   </div>
-  {% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+  {% if not has_permission %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+
+{% block usertools %}
+  {% if has_permission %}
+    <div id="user-tools">
+      <span class="admin-username">{% firstof user.get_short_name user.get_username %}</span>
+      <a href="{{ site_url }}">{% trans "Voltar ao DealWatch" %}</a>
+      {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">{% trans "Alterar senha" %}</a>{% endif %}
+      <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+        {% csrf_token %}
+        <button type="submit">{% trans "Sair" %}</button>
+      </form>
+      {% include "admin/color_theme_toggle.html" %}
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block nav-sidebar %}
+  {% if has_permission %}
+    <details class="discovery-admin-nav" open>
+      <summary>{% trans "Menu administrativo" %}</summary>
+      <nav aria-label="{% trans 'Seções administrativas' %}">
+        {% url 'admin:index' as admin_index %}
+        <a class="admin-nav-home" href="{{ admin_index }}"{% if request.path == admin_index %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="grid" only %}{% trans "Visão operacional" %}</a>
+        {% for group in discovery_groups %}
+          <section class="admin-nav-group" aria-labelledby="admin-nav-{{ forloop.counter }}">
+            <h2 id="admin-nav-{{ forloop.counter }}">{% include "components/icon.html" with name=group.icon only %}{{ group.name }}</h2>
+            <ul>
+              {% for model in group.models %}
+                <li>
+                  {% if model.admin_url %}<a href="{{ model.admin_url }}"{% if request.path == model.admin_url %} aria-current="page"{% elif model.admin_url in request.path %} aria-current="location"{% endif %}>{{ model.name }}</a>{% endif %}
+                  {% if model.add_url and not model.admin_url %}<a href="{{ model.add_url }}">{% blocktrans with name=model.name %}Adicionar em {{ name }}{% endblocktrans %}</a>{% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% endfor %}
+      </nav>
+    </details>
+  {% endif %}
 {% endblock %}

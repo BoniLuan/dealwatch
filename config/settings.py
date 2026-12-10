@@ -13,7 +13,7 @@ DEBUG = os.environ.get("DEALWATCH_DEBUG") == "1"
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 ROOT_URLCONF = "config.urls"
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "config.apps.DiscoveryAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",

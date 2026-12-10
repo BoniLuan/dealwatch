@@ -4,7 +4,7 @@ DealWatch is a Django monolith with a web process and a single worker. Both use 
 
 ## Web and administration
 
-`alerts.Alert` belongs to a Django user. The dashboard and all object actions scope database queries to the authenticated user. The form stores the original filter text, validates its normalized terms through the existing matcher and stores the optional maximum as integer centavos. Django handles sessions and CSRF. Discovery uses local CSS and SVG assets. The Admin stylesheet adjusts the native layout and colors while Django handles light, dark, and automatic theme selection.
+`alerts.Alert` belongs to a Django user. The dashboard and all object actions scope database queries to the authenticated user. The form stores the original filter text, validates its normalized terms through the existing matcher and stores the optional maximum as integer centavos. Django handles sessions and CSRF. Discovery uses local CSS and SVG assets. Discovery Dark extends Django Admin with a permission-aware operational index, grouped model navigation and local styles. Django retains administration, access control and the light, dark and automatic theme switch. The index performs a bounded snapshot of the worker, sources, delivery queue and permitted account totals without polling.
 
 `monitoring.TelegramSource` is the administrative catalog for named Telegram sources. It stores a unique channel identifier and an active flag. `ChannelProgress` holds the proof-of-concept cursor and delivery destination, so it remains independent from the catalog. The proof-of-concept worker continues to use its operator configuration. The integrated worker reads authorized sources and checks active web alerts at every page.
 

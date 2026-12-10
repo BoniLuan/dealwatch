@@ -1,0 +1,7 @@
+{% load i18n %}
+{% translate "Excluir alerta" as title %}
+{% translate "Você deixará de receber notificações deste alerta. A exclusão é permanente." as description %}
+{% translate "Confirmar exclusão" as submit %}
+{% url 'alerts:delete' object.pk as action %}
+{% url 'alerts:dashboard' as cancel %}
+{% include "components/confirmation.html" with icon="trash" title=title description=description subject=object.name submit=submit action=action cancel=cancel %}

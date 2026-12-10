@@ -1,0 +1,23 @@
+{% load i18n %}
+{% with publication=delivery.publication %}
+<li class="surface delivery-card">
+  <div class="delivery-main">
+    <p class="delivery-source">{{ publication.source.name }} <span aria-hidden="true">·</span> {% trans "Publicação" %} #{{ publication.message_id }}</p>
+    <h4><span class="delivery-label">{% trans "Alertas" %}</span>
+      {% for match in delivery.matches.all %}{{ match.name }}{% if not forloop.last %}, {% endif %}{% empty %}{% trans "Sem nome registrado" %}{% endfor %}
+    </h4>
+    <div class="delivery-meta">
+      <span class="status status--{{ delivery.status }}">{{ delivery.get_status_display }}</span>
+      <time datetime="{{ publication.published_at|date:'c' }}">{{ publication.published_at|date:"d/m/Y H:i T" }}</time>
+    </div>
+    {% if delivery.suppression_reason %}<p class="delivery-reason">{{ delivery.suppression_reason }}</p>{% endif %}
+  </div>
+  <div class="delivery-aside">
+    <span class="delivery-label">{% trans "Preço divulgado" %}</span>
+    <strong>{% if publication.price_cents != None %}R$ {{ publication.price_display }}{% else %}{% trans "Não identificado" %}{% endif %}</strong>
+    {% if publication.original_url %}
+      <a class="text-link" href="{{ publication.original_url }}" rel="noreferrer">{% trans "Ver publicação" %} #{{ publication.message_id }}</a>
+    {% endif %}
+  </div>
+</li>
+{% endwith %}

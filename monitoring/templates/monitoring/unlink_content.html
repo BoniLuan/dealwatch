@@ -1,0 +1,7 @@
+{% load i18n %}
+{% translate "Desvincular Telegram" as title %}
+{% translate "As notificações deixarão de ser enviadas a este chat até você vincular o Telegram novamente." as description %}
+{% translate "Desvincular" as submit %}
+{% url 'monitoring:unlink' as action %}
+{% url 'monitoring:telegram' as cancel %}
+{% include "components/confirmation.html" with icon="send" title=title description=description submit=submit action=action cancel=cancel %}

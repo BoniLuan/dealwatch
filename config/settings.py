@@ -52,7 +52,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "alerts:dashboard"
+LOGIN_REDIRECT_URL = "monitoring:history"
 LOGOUT_REDIRECT_URL = "home"
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]

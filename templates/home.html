@@ -9,7 +9,7 @@
       <p class="lead">{% trans "Monitore canais de promoções, configure seus filtros e receba alertas no Telegram quando surgirem oportunidades que realmente interessam." %}</p>
       <div class="hero-actions">
         {% if user.is_authenticated %}
-          <a class="button button--primary" href="{% url 'alerts:dashboard' %}">{% trans "Ver meus alertas" %}{% include "components/icon.html" with name="arrow" only %}</a>
+          <a class="button button--primary" href="{% url 'monitoring:history' %}">{% trans "Abrir painel" %}{% include "components/icon.html" with name="arrow" only %}</a>
         {% else %}
           <a class="button button--primary" href="{% url 'login' %}">{% trans "Acessar a plataforma" %}{% include "components/icon.html" with name="arrow" only %}</a>
         {% endif %}

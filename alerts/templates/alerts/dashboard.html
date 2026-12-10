@@ -2,7 +2,7 @@
 {% load i18n %}
 
 {% block title %}{% trans "Meus alertas" %} | DealWatch{% endblock %}
-{% block content %}
+{% block workspace %}
   <div class="shell workspace">
     <header class="workspace-header">
       <div>
@@ -10,7 +10,7 @@
         <h1>{% trans "Meus alertas" %}</h1>
         <p>{% trans "Gerencie as ofertas que você quer acompanhar." %}</p>
       </div>
-      <a class="button button--primary" href="{% url 'alerts:create' %}">{% include "components/icon.html" with name="plus" only %}{% trans "Criar alerta" %}</a>
+      <a class="button button--primary" href="{% url 'alerts:create' %}" data-open-dialog="editor">{% include "components/icon.html" with name="plus" only %}{% trans "Criar alerta" %}</a>
     </header>
 
     <dl class="summary-grid">
@@ -24,12 +24,11 @@
       </div>
     </dl>
 
-    {% include "monitoring/navigation.html" %}
 
     {% if alerts %}
       <section class="surface alerts-panel" aria-labelledby="list-title">
         <h2 id="list-title">{% trans "Seus alertas" %}</h2>
-        <ul class="alert-list">
+        <ul class="alert-list alert-cards">
           {% for alert in alerts %}
             <li>
               <div class="alert-details">
@@ -43,11 +42,11 @@
                       <span class="status">{% trans "Pausado" %}</span>
                     {% endif %}
                   </div>
-                  <p>{% if alert.max_price_display %}{% trans "Até" %} R$ {{ alert.max_price_display }}{% else %}{% trans "Sem preço máximo" %}{% endif %}</p>
+                  {% include "alerts/rule_summary.html" with terms=alert.rule_terms price=alert.max_price_display only %}
                 </div>
               </div>
               <div class="row-actions">
-                <a class="button button--outline button--small" href="{% url 'alerts:edit' alert.pk %}">{% include "components/icon.html" with name="edit" only %}{% trans "Editar" %}</a>
+                <a class="button button--outline button--small" href="{% url 'alerts:edit' alert.pk %}" data-open-dialog="editor">{% include "components/icon.html" with name="edit" only %}{% trans "Editar" %}</a>
                 {% if alert.is_active %}
                   <form method="post" action="{% url 'alerts:pause' alert.pk %}">
                     {% csrf_token %}
@@ -59,7 +58,7 @@
                     <button class="button button--outline button--small" type="submit">{% include "components/icon.html" with name="play" only %}{% trans "Ativar" %}</button>
                   </form>
                 {% endif %}
-                <a class="button button--ghost button--small text-danger" href="{% url 'alerts:delete' alert.pk %}">{% include "components/icon.html" with name="trash" only %}{% trans "Excluir" %}</a>
+                <a class="button button--outline button--small button--delete" href="{% url 'alerts:delete' alert.pk %}" data-open-dialog="confirm">{% include "components/icon.html" with name="trash" only %}{% trans "Excluir" %}</a>
               </div>
             </li>
           {% endfor %}
@@ -70,7 +69,7 @@
         <span class="icon-tile">{% include "components/icon.html" with name="tag" only %}</span>
         <h2 id="empty-title">{% trans "Você ainda não tem alertas." %}</h2>
         <p>{% trans "Comece informando o nome do produto, os termos que definem a oferta e, se quiser, um preço máximo." %}</p>
-        <a class="button button--outline" href="{% url 'alerts:create' %}">{% include "components/icon.html" with name="plus" only %}{% trans "Criar primeiro alerta" %}</a>
+        <a class="button button--outline" href="{% url 'alerts:create' %}" data-open-dialog="editor">{% include "components/icon.html" with name="plus" only %}{% trans "Criar primeiro alerta" %}</a>
       </section>
     {% endif %}
   </div>

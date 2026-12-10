@@ -26,6 +26,10 @@ The MVP was completed on 2026-12-10 with the production validation documented in
 - Increase HSTS gradually after observing stable HTTPS and certificate renewal.
 - Integrate monitoring with Vigil.
 
+## Future history enhancements
+
+- Evaluate [authorized Telegram thumbnails](ops/HISTORY-MEDIA-PROPOSAL.md) for publications with eligible deliveries.
+
 ## Future polish and portfolio work
 
 - Small interface refinements.

@@ -96,10 +96,10 @@ class AlertTests(TestCase):
         self.assertFalse(Alert.objects.filter(pk=self.owned_alert.pk).exists())
 
     def test_cross_owner_actions_return_not_found(self):
-        for action in ("edit", "delete", "pause", "activate"):
+        for action in ("edit", "duplicate", "delete", "pause", "activate"):
             url = reverse(f"alerts:{action}", args=[self.foreign_alert.pk])
             with self.subTest(action=action):
-                if action in ("edit", "delete"):
+                if action in ("edit", "duplicate", "delete"):
                     self.assertEqual(self.client.get(url).status_code, 404)
                 self.assertEqual(self.client.post(url, self.form_data()).status_code, 404)
         self.foreign_alert.refresh_from_db()
@@ -120,7 +120,7 @@ class AlertTests(TestCase):
         routes = [reverse("alerts:create")]
         routes += [
             reverse(f"alerts:{action}", args=[self.owned_alert.pk])
-            for action in ("edit", "pause", "activate", "delete")
+            for action in ("edit", "duplicate", "pause", "activate", "delete")
         ]
         for url in routes:
             with self.subTest(url=url):
@@ -131,4 +131,77 @@ class AlertTests(TestCase):
         self.assertRedirects(
             client.post(reverse("alerts:create"), self.form_data(csrfmiddlewaretoken=token)),
             reverse("alerts:dashboard"),
+        )
+
+    def test_existing_alert_as_template_only_creates_after_reviewed_post(self):
+        original = self.owned_alert
+        original.max_price_cents = 0
+        original.required_terms = "ciclo frio|split"
+        original.is_active = False
+        original.save()
+        url = reverse("alerts:create")
+        page = self.client.get(url, {"modelo": original.pk})
+        initial = page.context["form"].initial
+        self.assertFalse(initial.get("name"))
+        self.assertContains(page, "Começar do zero")
+        self.assertNotContains(page, "Alerta privado")
+        self.assertEqual(self.client.get(url, {"modelo": self.foreign_alert.pk}).status_code, 404)
+        self.assertEqual(initial["required_terms"], "ciclo frio|split")
+        self.assertEqual(initial["max_price"], "0,00")
+        self.assertFalse(initial["is_active"])
+        self.assertEqual(Alert.objects.count(), 2)
+        response = self.client.post(url, self.form_data(name="Revisado", owner=self.other.pk, max_price="0,00"), follow=True)
+        self.assertRedirects(response, reverse("alerts:dashboard"))
+        duplicate = Alert.objects.get(name="Revisado")
+        self.assertEqual(duplicate.owner, self.owner)
+        self.assertNotEqual(duplicate.pk, original.pk)
+        self.assertEqual(duplicate.max_price_cents, 0)
+        self.assertContains(response, "Alerta criado.")
+
+    def test_tag_payload_and_plain_text_have_the_same_rules(self):
+        payloads = ("Ciclo Frío|220 V|Ciclo frio", "Ciclo Frío\n220 V")
+        url = reverse("alerts:create")
+        for index, terms in enumerate(payloads):
+            response = self.client.post(url, self.form_data(name=f"Regra {index}", required_terms=terms))
+            self.assertRedirects(response, reverse("alerts:dashboard"))
+        one, two = (Alert.objects.get(name=f"Regra {index}") for index in range(2))
+        self.assertEqual(one.to_filter(), two.to_filter())
+        self.assertTrue(one.to_filter().matches("split ciclo frio 220 V", 199990))
+        self.assertFalse(one.to_filter().matches("split frio 220 V", 199990))
+        self.assertEqual(one.rule_terms["required"], ("Ciclo Frío", "220 V"))
+        page = self.client.get(url)
+        self.assertContains(page, "<textarea", count=3)
+        self.assertContains(page, 'inputmode="decimal"')
+
+    def test_dialog_reuses_validation_and_returns_success_only_after_save(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.owner)
+        headers = {"X-DealWatch-Fragment": "dialog"}
+        url = reverse("alerts:edit", args=[self.owned_alert.pk])
+        editor = client.get(url, headers=headers)
+        self.assertContains(editor, "data-dialog-content")
+        self.assertNotContains(editor, "<!doctype html>")
+        self.assertIn("no-store", editor.headers["Cache-Control"])
+        self.assertEqual(client.post(url, self.form_data(), headers=headers).status_code, 403)
+        data = self.form_data(csrfmiddlewaretoken=client.cookies["csrftoken"].value)
+        error = client.post(url, data | {"max_price": "invalid"}, headers=headers)
+        self.assertContains(error, "Informe um valor válido", status_code=422)
+        self.owned_alert.refresh_from_db()
+        self.assertEqual(self.owned_alert.name, "Meu filtro")
+        success = client.post(url, data, headers=headers)
+        self.assertEqual(success.status_code, 204)
+        self.assertEqual(success.headers["X-DealWatch-Location"], reverse("alerts:dashboard"))
+        self.assertContains(client.get(success.headers["X-DealWatch-Location"]), "Alerta atualizado.")
+        foreign = reverse("alerts:edit", args=[self.foreign_alert.pk])
+        self.assertEqual(client.get(foreign, headers=headers).status_code, 404)
+
+    def test_delete_confirmation_fragment_is_read_only_and_owned(self):
+        headers = {"X-DealWatch-Fragment": "dialog"}
+        target = reverse("alerts:delete", args=[self.owned_alert.pk])
+        response = self.client.get(target, headers=headers)
+        self.assertContains(response, "Meu filtro")
+        self.assertContains(response, "data-dialog-initial")
+        self.assertTrue(Alert.objects.filter(pk=self.owned_alert.pk).exists())
+        self.assertEqual(
+            self.client.get(reverse("alerts:delete", args=[self.foreign_alert.pk]), headers=headers).status_code, 404,
         )

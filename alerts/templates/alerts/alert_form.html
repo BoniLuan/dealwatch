@@ -2,20 +2,9 @@
 {% load i18n %}
 
 {% block title %}{% if object %}{% trans "Editar alerta" %}{% else %}{% trans "Criar alerta" %}{% endif %} | DealWatch{% endblock %}
-{% block content %}
-  <section class="shell workspace workspace--narrow" aria-labelledby="form-title">
+{% block workspace %}
+  <section class="shell workspace workspace--narrow" aria-labelledby="interaction-title">
     <a class="back-link" href="{% url 'alerts:dashboard' %}">{% include "components/icon.html" with name="back" only %}{% trans "Meus alertas" %}</a>
-    <header class="page-heading">
-      <h1 id="form-title">{% if object %}{% trans "Editar alerta" %}{% else %}{% trans "Criar alerta" %}{% endif %}</h1>
-      <p>{% trans "Defina o que você quer acompanhar e quais ofertas devem ficar de fora." %}</p>
-    </header>
-    <form class="surface stacked-form alert-editor" method="post">
-      {% csrf_token %}
-      {% include "components/fields.html" %}
-      <div class="form-actions">
-        <button class="button button--primary" type="submit">{% trans "Salvar alerta" %}</button>
-        <a class="button button--outline" href="{% url 'alerts:dashboard' %}">{% trans "Cancelar" %}</a>
-      </div>
-    </form>
+    {% include "alerts/editor.html" %}
   </section>
 {% endblock %}

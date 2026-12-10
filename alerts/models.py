@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from monitoring.filters import DealFilter, format_brl, parse_terms
+from monitoring.filters import DealFilter, format_brl, normalize, parse_terms
 
 
 class Alert(models.Model):
@@ -35,6 +35,18 @@ class Alert(models.Model):
         deal_filter = self.to_filter()
         if not (deal_filter.required or deal_filter.alternatives):
             raise ValidationError(_("Informe pelo menos um termo obrigatório ou alternativo."))
+
+    @property
+    def rule_terms(self):
+        groups = {}
+        for label in ("required", "alternative", "excluded"):
+            terms = {}
+            value = getattr(self, f"{label}_terms")
+            for item in value.replace("\n", "|").split("|"):
+                if normalized := normalize(item):
+                    terms.setdefault(normalized, item.strip())
+            groups[label] = tuple(terms.values())
+        return groups
 
     @property
     def max_price_display(self):

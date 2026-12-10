@@ -1,54 +1,43 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% block title %}{% trans "Visão geral" %} | DealWatch{% endblock %}
+{% block workspace %}
+<div class="workspace overview">
+  <header class="workspace-header overview-heading">
+    <div>
+      <h1>{% trans "Visão geral" %}</h1>
+      <p>{% trans "Acompanhe as notificações dos seus alertas em um só lugar." %}</p>
+    </div>
+    <a class="button button--primary" href="{% url 'alerts:create' %}" data-open-dialog="editor">{% include "components/icon.html" with name="plus" only %}{% trans "Criar alerta" %}</a>
+  </header>
+  <dl class="overview-summary">
+    <div>{% include "components/icon.html" with name="tag" only %}<dt>{% trans "Alertas ativos" %}</dt><dd>{{ active_count }}</dd></div>
+    <div>{% include "components/icon.html" with name="bell" only %}<dt>{% trans "Enviadas em 7 dias" %}</dt><dd>{{ sent_count }}</dd></div>
+    <div>{% include "components/icon.html" with name="send" only %}<dt>Telegram</dt><dd class="summary-link">{% if linked %}{% trans "Vinculado" %}{% else %}<a href="{% url 'monitoring:telegram' %}">{% trans "Vincular chat" %}</a>{% endif %}</dd></div>
+  </dl>
 
-{% block title %}{% trans "Histórico" %} | DealWatch{% endblock %}
-{% block content %}
-  <div class="shell workspace">
-    <header class="page-heading">
-      <h1>{% trans "Histórico" %}</h1>
-      <p>{% trans "Acompanhe as notificações dos seus alertas vinculados ao Telegram." %}</p>
-    </header>
-    {% include "monitoring/navigation.html" %}
-    {% if deliveries %}
-      <section class="surface alerts-panel" aria-labelledby="history-title">
-        <h2 id="history-title">{% trans "Notificações" %}</h2>
-        <ul class="alert-list">
-          {% for delivery in deliveries %}
-            {% with publication=delivery.publication %}
-              <li>
-                <div class="alert-details">
-                  <span class="icon-tile icon-tile--neutral">{% include "components/icon.html" with name="bell" only %}</span>
-                  <div>
-                    <div class="alert-title">
-                      <h3>{% for match in delivery.matches.all %}{{ match.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</h3>
-                      <span class="status{% if delivery.status == 'sent' %} status--active{% endif %}">{{ delivery.get_status_display }}</span>
-                    </div>
-                    <p>{{ publication.source.name }} · <time datetime="{{ publication.published_at|date:'c' }}">{{ publication.published_at|date:"d/m/Y H:i T" }}</time> · {% trans "Publicação" %} #{{ publication.message_id }}</p>
-                    {% if delivery.status == "suppressed" and delivery.suppression_reason %}<p>{{ delivery.suppression_reason }}</p>{% endif %}
-                    {% if publication.price_cents != None %}<p>{% trans "Preço divulgado" %}: R$ {{ publication.price_display }}</p>{% endif %}
-                  </div>
-                </div>
-                {% if publication.original_url %}
-                  <a class="button button--outline button--small" href="{{ publication.original_url }}" rel="noreferrer">{% trans "Ver publicação" %}</a>
-                {% endif %}
-              </li>
-            {% endwith %}
-          {% endfor %}
-        </ul>
-      </section>
-      {% if is_paginated %}
-        <nav class="notification-nav" aria-label="{% trans 'Páginas do histórico' %}">
-          {% if page_obj.has_previous %}<a class="button button--outline button--small" href="?page={{ page_obj.previous_page_number }}">{% trans "Anterior" %}</a>{% endif %}
-          {% blocktrans with current=page_obj.number total=paginator.num_pages %}Página {{ current }} de {{ total }}{% endblocktrans %}
-          {% if page_obj.has_next %}<a class="button button--outline button--small" href="?page={{ page_obj.next_page_number }}">{% trans "Próxima" %}</a>{% endif %}
-        </nav>
-      {% endif %}
-    {% else %}
-      <section class="surface empty-state">
-        <span class="icon-tile">{% include "components/icon.html" with name="bell" only %}</span>
-        <h2>{% trans "Seu histórico está vazio." %}</h2>
-        <p>{% trans "As notificações aparecerão aqui quando uma publicação corresponder a um alerta e seu Telegram estiver vinculado." %}</p>
-      </section>
+  <section aria-labelledby="history-title">
+    <h2 id="history-title" class="history-heading">{% trans "Histórico de notificações" %}</h2>
+    {% if has_history or has_filters %}
+      <form class="surface history-filters" method="get" action="{% url 'monitoring:history' %}" data-history-form role="search" aria-label="{% trans 'Filtrar notificações' %}">
+        <div class="field">{{ filters.q.label_tag }} {{ filters.q }}</div>
+        <details class="history-options" open>
+          <summary>{% trans "Mais filtros" %}</summary>
+          <div class="history-options-grid">
+            {% for field in filters %}{% if field.name != "q" %}
+              <div class="field">{{ field.label_tag }} {{ field }}</div>
+            {% endif %}{% endfor %}
+          </div>
+        </details>
+        <div class="form-actions">
+          <button class="button button--primary button--small" type="submit" data-history-submit>{% trans "Aplicar filtros" %}</button>
+          <a class="button button--ghost button--small" href="{% url 'monitoring:history' %}" data-history-clear{% if not has_filters %} hidden{% endif %}>{% trans "Limpar filtros" %}</a>
+        </div>
+      </form>
     {% endif %}
-  </div>
+    <p class="history-feedback field-help" role="status" data-history-status></p>
+    <button class="button button--outline button--small" type="button" data-history-retry hidden>{% trans "Tentar novamente" %}</button>
+    <div data-history-results>{% include "monitoring/history_results.html" %}</div>
+  </section>
+</div>
 {% endblock %}

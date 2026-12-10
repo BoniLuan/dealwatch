@@ -1,0 +1,41 @@
+{% load i18n %}
+<div data-history-fragment>
+  {% if filters.errors %}
+    <div class="errorlist" role="alert">
+      {% for field in filters %}{% for error in field.errors %}<p>{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}
+    </div>
+  {% endif %}
+    {% if groups %}
+      {% for day, items in groups %}
+        <section class="history-group" aria-labelledby="history-day-{{ forloop.counter }}">
+          <h3 id="history-day-{{ forloop.counter }}"><time datetime="{{ day|date:'Y-m-d' }}">{{ day|date:"j \d\e F \d\e Y" }}</time></h3>
+          <ul class="history-list">
+            {% for delivery in items %}
+              {% include "monitoring/delivery_card.html" with delivery=delivery only %}
+            {% endfor %}
+          </ul>
+        </section>
+      {% endfor %}
+      {% if is_paginated %}
+        <nav class="notification-nav" aria-label="{% trans 'Páginas do histórico' %}" data-history-pages>
+          {% if page_obj.has_previous %}<a class="button button--outline button--small" href="{% querystring page=page_obj.previous_page_number %}">{% trans "Anterior" %}</a>{% endif %}
+          {% blocktrans with current=page_obj.number total=paginator.num_pages %}Página {{ current }} de {{ total }}{% endblocktrans %}
+          {% if page_obj.has_next %}<a class="button button--outline button--small" href="{% querystring page=page_obj.next_page_number %}">{% trans "Próxima" %}</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% elif has_filters %}
+      <div class="surface empty-state">
+        <h3>{% trans "Nenhuma notificação encontrada." %}</h3>
+        <p>{% trans "Tente outro termo ou ajuste os filtros." %}</p>
+        <a class="button button--outline" href="{% url 'monitoring:history' %}" data-history-clear>{% trans "Limpar filtros" %}</a>
+      </div>
+    {% else %}
+      <div class="surface empty-state">
+        <span class="icon-tile">{% include "components/icon.html" with name="bell" only %}</span>
+        <h3>{% trans "Seu histórico está vazio." %}</h3>
+        <p>{% trans "As notificações aparecerão aqui quando uma publicação corresponder a um alerta e seu Telegram estiver vinculado." %}</p>
+        {% if not active_count %}<a class="button button--outline" href="{% url 'alerts:dashboard' %}">{% trans "Gerenciar alertas" %}</a>
+        {% elif not linked %}<a class="button button--outline" href="{% url 'monitoring:telegram' %}">{% trans "Vincular Telegram" %}</a>{% endif %}
+      </div>
+    {% endif %}
+</div>

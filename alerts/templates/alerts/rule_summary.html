@@ -1,0 +1,7 @@
+{% load i18n %}
+<div class="alert-rule">
+  {% if terms.required %}<p><strong>{% trans "Exige todos:" %}</strong> {{ terms.required|join:", " }}</p>{% endif %}
+  {% if terms.alternative %}<p><strong>{% trans "Aceita ao menos um:" %}</strong> {{ terms.alternative|join:", " }}</p>{% endif %}
+  {% if terms.excluded %}<p><strong>{% trans "Exclui qualquer um:" %}</strong> {{ terms.excluded|join:", " }}</p>{% endif %}
+  <p class="alert-price">{% if price %}{% blocktrans %}Até R$ {{ price }}, com preço total identificado{% endblocktrans %}{% else %}{% trans "Sem preço máximo" %}{% endif %}</p>
+</div>

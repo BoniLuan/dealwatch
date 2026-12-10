@@ -27,7 +27,7 @@ class AccountTests(TestCase):
         failure = self.client.post(url, {"username": "reader", "password": "wrong"})
         self.assertTrue(failure.context["form"].non_field_errors())
         response = self.client.post(url, {"username": "reader", "password": "synthetic-test-password"})
-        self.assertRedirects(response, reverse("alerts:dashboard"))
+        self.assertRedirects(response, reverse("monitoring:history"))
         self.assertEqual(self.client.get(reverse("logout")).status_code, 405)
         self.assertIn("_auth_user_id", self.client.session)
         self.assertRedirects(self.client.post(reverse("logout")), reverse("home"))
@@ -36,7 +36,7 @@ class AccountTests(TestCase):
     def test_login_preserves_safe_next_and_rejects_external_redirect(self):
         for next_url, destination in [
             (reverse("alerts:create"), reverse("alerts:create")),
-            ("https://example.invalid/", reverse("alerts:dashboard")),
+            ("https://example.invalid/", reverse("monitoring:history")),
         ]:
             response = self.client.post(reverse("login"), {
                 "username": "reader", "password": "synthetic-test-password", "next": next_url,
@@ -46,7 +46,7 @@ class AccountTests(TestCase):
 
     def test_guest_cannot_access_alert_pages_or_mutations(self):
         for route, args in [
-            ("dashboard", []), ("create", []), ("edit", [1]), ("delete", [1]),
+            ("dashboard", []), ("create", []), ("duplicate", [1]), ("edit", [1]), ("delete", [1]),
             ("pause", [1]), ("activate", [1]),
         ]:
             url = reverse(f"alerts:{route}", args=args)

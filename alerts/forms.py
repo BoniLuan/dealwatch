@@ -5,6 +5,8 @@ from monitoring.filters import parse_brl_amount
 
 from .models import Alert
 
+TERM_FIELDS = ("required_terms", "alternative_terms", "excluded_terms")
+
 
 class AlertForm(forms.ModelForm):
     max_price = forms.CharField(
@@ -12,7 +14,7 @@ class AlertForm(forms.ModelForm):
         help_text=_("Opcional. Exemplo: 1.999,90"),
         required=False,
         max_length=20,
-        widget=forms.TextInput(attrs={"inputmode": "decimal"}),
+        widget=forms.TextInput(attrs={"inputmode": "decimal", "data-money": ""}),
     )
     field_order = ["name", "required_terms", "alternative_terms", "excluded_terms", "max_price", "is_active"]
 
@@ -20,14 +22,14 @@ class AlertForm(forms.ModelForm):
         model = Alert
         fields = ["name", "required_terms", "alternative_terms", "excluded_terms", "is_active"]
         widgets = {
-            "required_terms": forms.Textarea(attrs={"rows": 3}),
-            "alternative_terms": forms.Textarea(attrs={"rows": 3}),
-            "excluded_terms": forms.Textarea(attrs={"rows": 3}),
+            "required_terms": forms.Textarea(attrs={"rows": 3, "data-tags": ""}),
+            "alternative_terms": forms.Textarea(attrs={"rows": 3, "data-tags": ""}),
+            "excluded_terms": forms.Textarea(attrs={"rows": 3, "data-tags": ""}),
         }
         help_texts = {
-            "required_terms": _("Todos devem aparecer. Separe os termos por linha ou por |."),
-            "alternative_terms": _("Ao menos um deve aparecer, se preenchido. Separe por linha ou por |."),
-            "excluded_terms": _("Qualquer um deles exclui a publicação. Separe por linha ou por |."),
+            "required_terms": _("Todos devem aparecer. Exemplo: inverter e 220 V, como dois termos. Sem tags, separe por linha ou por |."),
+            "alternative_terms": _("Ao menos um deve aparecer, se houver alternativas. Exemplos: Midea, Gree. Sem tags, separe por linha ou por |."),
+            "excluded_terms": _("Qualquer um exclui a publicação. Exemplos: usado, recondicionado. Sem tags, separe por linha ou por |."),
         }
 
     def __init__(self, *args, **kwargs):

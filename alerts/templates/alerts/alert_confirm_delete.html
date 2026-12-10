@@ -1,19 +1,8 @@
 {% extends "base.html" %}
 {% load i18n %}
-
 {% block title %}{% trans "Excluir alerta" %} | DealWatch{% endblock %}
-{% block content %}
+{% block workspace %}
   <div class="shell workspace workspace--narrow">
-    <a class="back-link" href="{% url 'alerts:dashboard' %}">{% include "components/icon.html" with name="back" only %}{% trans "Meus alertas" %}</a>
-    <section class="surface confirmation" aria-labelledby="delete-title">
-      <span class="icon-tile icon-tile--danger">{% include "components/icon.html" with name="trash" only %}</span>
-      <h1 id="delete-title">{% trans "Excluir alerta" %}</h1>
-      {% blocktrans with name=object.name %}<p>Deseja excluir o alerta <strong>{{ name }}</strong>? Essa ação é permanente.</p>{% endblocktrans %}
-      <form class="form-actions" method="post">
-        {% csrf_token %}
-        <button class="button button--danger" type="submit">{% trans "Confirmar exclusão" %}</button>
-        <a class="button button--outline" href="{% url 'alerts:dashboard' %}">{% trans "Cancelar" %}</a>
-      </form>
-    </section>
+    {% include "alerts/delete_content.html" %}
   </div>
 {% endblock %}

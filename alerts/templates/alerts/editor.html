@@ -1,0 +1,39 @@
+{% load i18n %}
+<div data-dialog-content>
+  <header class="page-heading dialog-heading">
+    <h1 id="interaction-title" tabindex="-1">{% if object %}{% trans "Editar alerta" %}{% else %}{% trans "Criar alerta" %}{% endif %}</h1>
+  </header>
+  {% if models %}
+    <details class="editor-model"{% if selected_model %} open{% endif %}>
+      <summary>{% trans "Começar a partir de um alerta existente" %}</summary>
+      <form method="get" action="{% url 'alerts:create' %}" data-model-picker>
+        <div class="field">
+          <label for="alert-model">{% trans "Configuração inicial" %}</label>
+          <select name="modelo" id="alert-model">
+            <option value="">{% trans "Começar do zero" %}</option>
+            {% for model in models %}<option value="{{ model.pk }}"{% if model.pk == selected_model.pk %} selected{% endif %}>{{ model.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <p class="field-help">{% trans "Carregar uma configuração substitui o preenchimento atual. Você poderá revisar tudo antes de salvar." %}</p>
+        <button class="button button--outline button--small" type="submit">{% trans "Carregar configuração" %}</button>
+      </form>
+    </details>
+  {% endif %}
+  <form class="surface stacked-form alert-editor" method="post" action="{{ form_action }}" data-dialog-form>
+    {% csrf_token %}
+    {% include "components/fields.html" %}
+    <details class="field-help">
+      <summary>{% trans "Como funciona o preço máximo?" %}</summary>
+      <p>{% trans "Com um limite, publicações sem preço total identificado ficam de fora. Deixe vazio para aceitar qualquer preço." %}</p>
+    </details>
+    <div class="rule-preview" hidden data-rule-preview>
+      <h2>{% trans "Resumo da regra" %}</h2>
+      <p data-rule-output></p>
+      <p class="rule-conflict field-help" data-rule-conflict hidden role="status"></p>
+    </div>
+    <div class="form-actions">
+      <button class="button button--primary" type="submit">{% trans "Salvar alerta" %}</button>
+      <a class="button button--outline" href="{% url 'alerts:dashboard' %}" data-close-dialog>{% trans "Cancelar" %}</a>
+    </div>
+  </form>
+</div>

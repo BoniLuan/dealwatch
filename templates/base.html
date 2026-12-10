@@ -11,6 +11,21 @@
 </head>
 <body>
   <a class="skip-link" href="#main">{% trans "Ir para o conteúdo" %}</a>
+  {% if request.resolver_match.namespace == "alerts" or request.resolver_match.namespace == "monitoring" %}
+    <div class="app-frame">
+      {% include "components/workspace_nav.html" %}
+      <main id="main" class="app-main" tabindex="-1">
+        {% include "components/messages.html" %}
+        {% block workspace %}{% endblock %}
+      </main>
+    </div>
+    <dialog class="interaction-dialog" aria-labelledby="interaction-title" data-workspace-dialog>
+      <div data-dialog-body></div>
+      <p class="interaction-status field-help" role="status" data-dialog-status></p>
+    </dialog>
+    <script type="module" src="{% static 'discovery/workspace.js' %}"></script>
+    <script type="module" src="{% static 'discovery/alert-editor.js' %}"></script>
+  {% else %}
   <header class="site-header">
     <nav class="shell top-nav" aria-label="{% trans 'Navegação principal' %}">
       <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo.svg' %}" alt="DealWatch" width="169" height="40"></a>
@@ -23,7 +38,7 @@
       <div class="nav-actions">
         {% if user.is_authenticated %}
           {% if user.is_staff %}<a class="text-link admin-link" href="{% url 'admin:index' %}">{% trans "Administração" %}</a>{% endif %}
-          <a class="button button--primary button--small nav-alerts" href="{% url 'alerts:dashboard' %}">{% trans "Meus alertas" %}</a>
+          <a class="button button--primary button--small nav-alerts" href="{% url 'monitoring:history' %}">{% trans "Abrir painel" %}</a>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
             <button class="button button--ghost button--small" type="submit">{% trans "Sair" %}</button>
@@ -43,5 +58,7 @@
       <p>{% trans "Projeto pessoal de engenharia de software." %}</p>
     </div>
   </footer>
+  {% endif %}
+  {% block scripts %}{% endblock %}
 </body>
 </html>

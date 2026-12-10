@@ -1,0 +1,7 @@
+{% if messages %}
+  <ul class="app-messages">
+    {% for message in messages %}
+      <li class="app-message{% if message.tags %} app-message--{{ message.tags }}{% endif %}" role="{% if message.level >= DEFAULT_MESSAGE_LEVELS.ERROR %}alert{% else %}status{% endif %}">{{ message }}</li>
+    {% endfor %}
+  </ul>
+{% endif %}

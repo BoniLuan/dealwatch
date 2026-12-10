@@ -103,9 +103,11 @@ class LinkingTests(TestCase):
         self.assertIsNone(issue_code(self.alice))
 
         target = reverse("monitoring:unlink")
-        token = re.search(token_pattern, linked_page.content.decode().split('class="form-actions"', 1)[1])[1]
+        confirmation = web.get(target)
+        self.assertContains(confirmation, "Desvincular Telegram")
+        self.assertTrue(TelegramLink.objects.filter(user=self.alice).exists())
+        token = re.search(token_pattern, confirmation.content.decode().split('class="form-actions"', 1)[1])[1]
         form = {"csrfmiddlewaretoken": token}
-        self.assertEqual(web.get(target).status_code, 405)
         self.assertEqual(web.post(target, HTTP_ORIGIN=origin).status_code, 403)
         self.assertEqual(web.post(target, form, HTTP_ORIGIN="null").status_code, 403)
         self.assertTrue(TelegramLink.objects.filter(user=self.alice).exists())
@@ -185,3 +187,16 @@ class LinkingTests(TestCase):
         )
         self.assertFalse(TelegramLink.objects.filter(user=self.alice).exists())
         self.assertEqual(TelegramLink.objects.get(user=self.bob).chat_id, 43)
+
+    def test_unlink_dialog_get_preserves_link_and_explicit_post_unlinks(self):
+        headers = {"X-DealWatch-Fragment": "dialog"}
+        redeem_code(issue_code(self.alice), 42, timezone.now())
+        self.client.force_login(self.alice)
+        target = reverse("monitoring:unlink")
+        self.assertContains(self.client.get(target, headers=headers), "data-dialog-initial")
+        self.assertTrue(TelegramLink.objects.filter(user=self.alice, chat_id=42).exists())
+        response = self.client.post(target, headers=headers)
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.headers["X-DealWatch-Location"], reverse("monitoring:telegram"))
+        self.assertFalse(TelegramLink.objects.filter(user=self.alice).exists())
+        self.assertContains(self.client.get(response.headers["X-DealWatch-Location"]), "Telegram desvinculado.")

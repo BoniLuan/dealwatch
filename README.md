@@ -92,6 +92,8 @@ The price parser requires an explicit `R$` amount. It recognizes common Brazilia
 
 ## Production validation
 
+## Discovery 2.0 preview
+
 ## Isolated Compose development
 
 Prepare `.local/data` for the Compose bind mount. Prepare the private Telegram config only if you intend to run a worker. Compose defaults to the integrated worker and shared local data volume. Use a non-root host user and export the UID/GID before starting the project. Use either the host worker or the Compose worker for the same data and session.

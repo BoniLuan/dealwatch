@@ -1,0 +1,19 @@
+{% load i18n static %}
+<aside class="app-sidebar">
+  <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo.svg' %}" alt="DealWatch" width="169" height="40"></a>
+  <nav class="app-nav" aria-label="{% trans 'Área de trabalho' %}">
+    {% with route=request.resolver_match.view_name namespace=request.resolver_match.namespace %}
+      <a href="{% url 'monitoring:history' %}"{% if route == "monitoring:history" %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="grid" only %}{% trans "Visão geral" %}</a>
+      <a href="{% url 'alerts:dashboard' %}"{% if namespace == "alerts" %} aria-current="{% if route == 'alerts:dashboard' %}page{% else %}location{% endif %}"{% endif %}>{% include "components/icon.html" with name="tag" only %}{% trans "Meus alertas" %}</a>
+      <a href="{% url 'monitoring:telegram' %}"{% if route == "monitoring:telegram" %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="send" only %}Telegram</a>
+    {% endwith %}
+  </nav>
+  <div class="app-account">
+    {% if user.is_staff and user.is_active %}<a class="text-link" href="{% url 'admin:index' %}">{% trans "Administração" %}</a>{% endif %}
+    <span class="account-name"><span class="avatar" aria-hidden="true">{{ user.get_username|slice:":1"|upper }}</span>{{ user.get_username }}</span>
+    <form action="{% url 'logout' %}" method="post">
+      {% csrf_token %}
+      <button class="button button--outline button--small" type="submit">{% trans "Sair" %}</button>
+    </form>
+  </div>
+</aside>

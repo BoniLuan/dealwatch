@@ -12,9 +12,32 @@ The 0.1.0 foundation includes a Django project, a local SQLite database, a devel
 
 ## Local development
 
-From the DealWatch directory:
+### MVP-A validation
 
-Use `/healthz/` to check the web process. Select a different unused loopback port if 8000 is already in use.
+The regression suite runs separately against Django's test database. The operator review covered those browser flows. The final Admin CSS refinement and mobile presentation were outside that manual review.
+
+### Review the MVP-A web application
+
+Use a separate SQLite database for the preview. From the DealWatch directory:
+
+Create a regular user at `/admin/auth/user/add/` using the superuser account created interactively above. Sign out and log in as that user to try creating, editing, pausing, reactivating and deleting an alert. Create a second user if you want to verify that each account sees its own list. Enter terms on separate lines or use `|` as a separator. Use a Brazilian amount such as `1.999,90` for an optional cap.
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Public project introduction |
+| `/login/` | User login |
+| `/logout/` | Logout via POST |
+| `/alertas/` | Dashboard and alert list |
+| `/alertas/novo/` | Create an alert |
+| `/alertas/<id>/editar/` | Edit an owned alert |
+| `/alertas/<id>/pausar/`, `/alertas/<id>/ativar/` | Change an owned alert's state via POST |
+| `/alertas/<id>/excluir/` | Confirm deletion, then submit via POST |
+| `/admin/` | Django administration for users and Telegram source records |
+| `/healthz/` | Web liveness |
+
+Run `.venv/bin/python manage.py test` for the isolated automated suite. Stop the development server with Ctrl+C and unset `DEALWATCH_DATA_DIR` before running the original Telegram proof of concept. The default database remains `.local/data/dealwatch.sqlite3`. Set a private `DEALWATCH_SECRET_KEY` in the web environment if preview sessions should survive a server restart.
+
+MVP-A uses the Discovery interface in Brazilian Portuguese. The landing page illustrates example offers with fictional prices. The interface serves its stylesheet, icons and artwork locally. Per-user bot linking, notification history and delivery from web alerts are future work. Adding a source in Django Admin records the channel without starting collection.
 
 ## Configure Telegram in your own terminal
 
@@ -40,8 +63,6 @@ The price parser requires an explicit `R$` amount. It recognizes common Brazilia
 
 ## Isolated Compose development
 
-Prepare `.local/data` and the private config file as above. Use a non-root host user and export the UID/GID before starting the project. Use either the host worker or the Compose worker for the same data and session.
+Prepare `.local/data` for the Compose bind mount. Prepare the private Telegram config only if you intend to run the proof-of-concept worker. Use a non-root host user and export the UID/GID before starting the project. Use either the host worker or the Compose worker for the same data and session.
 
 Explicitly targeting `worker` with `docker compose run` activates its profile for that invocation. The `dealwatch-dev` project uses its own network and has no host port mappings. To stop its services, use `docker compose --profile telegram stop`.
-
-Use the development settings and a disposable SQLite directory for native Django tests.

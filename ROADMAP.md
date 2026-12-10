@@ -2,4 +2,14 @@
 
 1. **Foundation and offline proof of concept — complete.** Local Git, Django, SQLite, development Compose definition and Telegram management command. All 27 automated tests passed with synthetic input and mocked Telegram calls.
 2. **Live proof of concept — complete.** The operator validated authentication, startup, baseline, filtering, live delivery, downtime recovery, restart without duplicates, and SQLite persistence. The final result was four sent and four ignored. See the [validation record](README.md#proof-of-concept-validation). Permission checks for additional sources remain pending.
-3. **Private MVP — planned.** Add Django auth and administration, user-owned alerts and history, bot linking, a portfolio page and operational health. Measure contention between web and worker.
+3. **MVP-A, web and alert management — complete.** Public introduction, Django-managed accounts, private alert CRUD and dashboard, and administrative source catalog. The operator approved Discovery and verified the recorded [browser flows](README.md#mvp-a-validation).
+4. **MVP-B, worker integration — planned.** Connect approved sources and user-owned alerts to collection and delivery. Add per-user bot linking and user-visible history. Measure SQLite contention and evaluate WAL.
+
+## Future polish and portfolio work
+
+- Small interface refinements.
+- Telegram bot avatar.
+- Institutional banner and Open Graph image.
+- LinkedIn materials.
+- GitHub profile README update.
+- Future publication at `dealwatch.boniluan.com`.

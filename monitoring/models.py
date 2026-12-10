@@ -1,4 +1,6 @@
+from django.core.validators import RegexValidator
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class ChannelProgress(models.Model):
@@ -36,3 +38,32 @@ class Publication(models.Model):
             )
         ]
         indexes = [models.Index(fields=["channel", "status", "message_id"])]
+
+
+class TelegramSource(models.Model):
+    name = models.CharField(_("Nome"), max_length=120)
+    identifier = models.CharField(
+        _("Identificador do canal"),
+        max_length=40,
+        unique=True,
+        validators=[
+            RegexValidator(
+                r"\A(?:@[A-Za-z][A-Za-z0-9_]{3,31}|-100[0-9]{1,16})\Z",
+                _("Informe um @username ou o ID numérico do canal no formato -100…"),
+            )
+        ],
+        help_text=_("Cadastre somente canais autorizados. O cadastro não inicia a coleta."),
+    )
+    is_active = models.BooleanField(_("Ativa"), default=True)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        verbose_name = _("fonte do Telegram")
+        verbose_name_plural = _("fontes do Telegram")
+
+    def clean(self):
+        if self.identifier:
+            self.identifier = self.identifier.lower()
+
+    def __str__(self):
+        return self.name

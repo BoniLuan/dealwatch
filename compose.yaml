@@ -16,7 +16,7 @@ x-dealwatch: &dealwatch
 services:
   web:
     <<: *dealwatch
-    command: ["python", "manage.py", "runserver", "0.0.0.0:8000", "--noreload"]
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000", "--noreload", "--insecure"]
     volumes:
       - type: bind
         source: ./.local/data

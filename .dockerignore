@@ -5,6 +5,12 @@
 !config/*.py
 !monitoring/
 !monitoring/**
+!alerts/
+!alerts/**
+!templates/
+!templates/**
+!static/
+!static/**
 **/__pycache__/
 **/.local/
 **/.env*

@@ -17,7 +17,11 @@ One authorized public broadcast channel, one filter and one private test bot des
 
 The operator validated the live collection and delivery flow on the authorized test channel. See the [validation record](README.md#proof-of-concept-validation).
 
-The local web process exposes a liveness endpoint. User accounts, alert CRUD, source administration, bot linking and the public portfolio page are planned for the MVP.
+## Completed MVP-A
+
+The root page introduces the project. Accounts are created by an administrator through Django Admin. Authenticated users can list, create, edit, pause, reactivate and delete their own alerts. The dashboard counts active and paused alerts from the database. An alert must contain at least one meaningful required or alternative term; the optional maximum is stored as exact BRL centavos.
+
+Administrators can register authorized Telegram sources by name, channel identifier and active status. Integration of that catalog and user alerts with the worker, per-user bot linking, and notification history in the web interface are planned for the next stage. The Discovery templates use a warm palette, locally served SVG assets, and responsive page layouts. Landing-page prices are illustrative. See the [operator validation record](README.md#mvp-a-validation).
 
 ## Candidate sources
 

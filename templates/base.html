@@ -1,0 +1,47 @@
+{% load i18n static %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7f2">
+  <title>{% block title %}DealWatch — Monitoramento de ofertas{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'discovery/mark.svg' %}">
+  <link rel="stylesheet" href="{% static 'dealwatch.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#main">{% trans "Ir para o conteúdo" %}</a>
+  <header class="site-header">
+    <nav class="shell top-nav" aria-label="{% trans 'Navegação principal' %}">
+      <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo.svg' %}" alt="DealWatch" width="169" height="40"></a>
+      {% if request.resolver_match.url_name == 'home' %}
+        <div class="section-nav">
+          <a href="#como-funciona">{% trans "Como funciona" %}</a>
+          <a href="#recursos">{% trans "Recursos" %}</a>
+        </div>
+      {% endif %}
+      <div class="nav-actions">
+        {% if user.is_authenticated %}
+          {% if user.is_staff %}<a class="text-link admin-link" href="{% url 'admin:index' %}">{% trans "Administração" %}</a>{% endif %}
+          <a class="button button--primary button--small nav-alerts" href="{% url 'alerts:dashboard' %}">{% trans "Meus alertas" %}</a>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="button button--ghost button--small" type="submit">{% trans "Sair" %}</button>
+          </form>
+        {% else %}
+          <a class="button button--primary button--small" href="{% url 'login' %}">{% trans "Entrar" %}{% include "components/icon.html" with name="arrow" only %}</a>
+        {% endif %}
+      </div>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo-dark.svg' %}" alt="DealWatch" width="169" height="40"></a>
+      <p>{% trans "Projeto pessoal de engenharia de software." %}</p>
+    </div>
+  </footer>
+</body>
+</html>

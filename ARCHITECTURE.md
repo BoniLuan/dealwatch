@@ -1,6 +1,14 @@
 # Architecture
 
-DealWatch is a Django monolith with a web process and a single worker. Both use the same development image and a local SQLite volume. The web process currently exposes `/healthz/` for liveness. The worker runs the `telegram_poc watch` management command. Development Compose uses its own network, publishes no host ports and gives only the worker access to the Telegram directory.
+DealWatch is a Django monolith with a web process and a single worker. Both use the same development image and a local SQLite volume. The web process serves the institutional page, Django authentication and administration, the alert dashboard, and `/healthz/` for liveness. The worker runs the `telegram_poc watch` management command. Development Compose uses its own network, publishes no host ports and gives only the worker access to the Telegram directory.
+
+## Web and administration
+
+`alerts.Alert` belongs to a Django user. The dashboard and all object actions scope database queries to the authenticated user. The form stores the original filter text, validates its normalized terms through the existing matcher and stores the optional maximum as integer centavos. Django handles sessions and CSRF. Discovery uses local CSS and SVG assets. The Admin stylesheet adjusts the native layout and colors while Django handles light, dark, and automatic theme selection.
+
+`monitoring.TelegramSource` is the administrative catalog for named Telegram sources. It stores a unique channel identifier and an active flag. `ChannelProgress` holds the proof-of-concept cursor and delivery destination, so it remains independent from the catalog. The proof-of-concept worker continues to use its operator configuration. The next stage will connect web alerts and approved sources to the worker.
+
+The additive migrations are `alerts.0001_initial`, `monitoring.0003_telegramsource`, and Django's built-in authentication, admin, and session migrations. The web preview can use a separate database directory selected by `DEALWATCH_DATA_DIR`.
 
 ## Collection and delivery
 

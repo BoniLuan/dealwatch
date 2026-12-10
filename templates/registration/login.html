@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% trans "Entrar" %} | DealWatch{% endblock %}
+{% block content %}
+  <div class="shell auth-layout">
+    <aside class="auth-side" aria-labelledby="auth-title">
+      <img src="{% static 'discovery/mark.svg' %}" width="54" height="54" alt="">
+      <div>
+        <h2 id="auth-title">{% trans "Suas buscas em um só lugar." %}</h2>
+        <p>{% trans "Acesse sua área privada para organizar os alertas das ofertas que você quer acompanhar." %}</p>
+      </div>
+    </aside>
+    <section class="auth-main surface" aria-labelledby="login-title">
+      <span class="icon-tile">{% include "components/icon.html" with name="lock" only %}</span>
+      <h1 id="login-title">{% trans "Entrar no DealWatch" %}</h1>
+      <p>{% trans "Use a conta criada pelo administrador." %}</p>
+      <form class="stacked-form" method="post">
+        {% csrf_token %}
+        {% include "components/fields.html" %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button class="button button--primary" type="submit">{% trans "Entrar" %}{% include "components/icon.html" with name="arrow" only %}</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}

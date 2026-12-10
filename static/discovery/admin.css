@@ -1,0 +1,85 @@
+/* Discovery styling for the native Django Admin. Django owns the theme switch. */
+:root, html[data-theme="light"], html[data-theme="dark"] {
+  --primary: #a9340e;
+  --primary-fg: #fff;
+  --secondary: #8b351a;
+  --accent: #ffe2cc;
+  --header-bg: #2a211b;
+  --header-link-color: #fff8f0;
+  --breadcrumbs-bg: #63331f;
+  --breadcrumbs-fg: #ffe2cc;
+  --breadcrumbs-link-fg: #fff8f0;
+  --button-hover-bg: #70290f;
+  --default-button-bg: #a9340e;
+  --discovery-focus: var(--link-fg);
+}
+
+@supports (color: light-dark(white, black)) {
+  :root, html[data-theme="light"], html[data-theme="dark"] {
+    --body-bg: light-dark(#fffdf9, #211b17);
+    --body-fg: light-dark(#2d241e, #f7eee6);
+    --body-quiet-color: light-dark(#65574e, #d5c3b5);
+    --body-medium-color: light-dark(#4f4036, #e7d8cc);
+    --body-loud-color: light-dark(#201914, #fff8f0);
+    --darkened-bg: light-dark(#f8efe6, #302720);
+    --hairline-color: light-dark(#e9dbcf, #4b3c32);
+    --border-color: light-dark(#a08b7a, #876f5c);
+    --selected-bg: light-dark(#f3e3d4, #3f3127);
+    --selected-row: light-dark(#ffead6, #513323);
+    --link-fg: light-dark(#a9340e, #ffb78c);
+    --link-hover-color: light-dark(#7d270a, #ffd5bd);
+    --link-selected-fg: var(--link-fg);
+    --error-fg: light-dark(#a62e32, #ffa6a5);
+  }
+}
+
+body { font-size: .9375rem; line-height: 1.5; }
+
+#site-name img { display: block; width: 9.25rem; height: auto; }
+
+.main > .content { flex: 1 1 0; min-width: 0; }
+
+#content { padding-inline: clamp(.9rem, 3vw, 2.5rem); }
+
+#content :is(h1, h2) { line-height: 1.25; }
+
+#content h1 { color: var(--body-loud-color); font-size: clamp(1.55rem, 2.4vw, 2rem); }
+
+.module, .submit-row { border-radius: .55rem; }
+
+#content .module :is(h2, caption), #changelist-filter h2 {
+  border-radius: .55rem .55rem 0 0;
+  font-size: .95rem;
+  font-weight: 650;
+  padding: .65rem .85rem;
+}
+
+#content :is(label, .form-row, .form-row p, .results th, .results td, .module table th, .module table td) {
+  font-size: .9rem;
+  line-height: 1.5;
+}
+
+#content :is(.help, .help p) { font-size: .83rem; line-height: 1.45; }
+
+#content :is(.form-row, .submit-row) { padding: .8rem .9rem; }
+
+#content :is(input:not([type]), input[type="text"], input[type="password"], input[type="email"], input[type="number"], input[type="url"], textarea, select) {
+  font-size: .9375rem;
+  padding: .45rem .6rem;
+}
+
+#content :is(input[type="submit"], .button) { font-size: .875rem; min-block-size: 2.25rem; }
+
+#content :is(.module table tbody th, .module table tbody td, .results tbody th, .results tbody td) {
+  padding: .58rem .7rem;
+}
+
+#content .results thead th .text > :is(a, span) { padding: .55rem .65rem; }
+#content .results tbody tr:focus-within { background: var(--selected-bg); }
+
+:focus-visible { outline: 2px solid var(--discovery-focus); outline-offset: 2px; }
+#header :focus-visible, .breadcrumbs :focus-visible { outline-color: #ffd5bd; }
+
+@media (min-width: 75rem) {
+  .dashboard #content { width: min(62rem, calc(100% - 18.75rem)); }
+}

@@ -21,7 +21,11 @@ The operator validated the live collection and delivery flow on the authorized t
 
 The root page introduces the project. Accounts are created by an administrator through Django Admin. Authenticated users can list, create, edit, pause, reactivate and delete their own alerts. The dashboard counts active and paused alerts from the database. An alert must contain at least one meaningful required or alternative term; the optional maximum is stored as exact BRL centavos.
 
-Administrators can register authorized Telegram sources by name, channel identifier and active status. Integration of that catalog and user alerts with the worker, per-user bot linking, and notification history in the web interface are planned for the next stage. The Discovery templates use a warm palette, locally served SVG assets, and responsive page layouts. Landing-page prices are illustrative. See the [operator validation record](README.md#mvp-a-validation).
+Administrators can register authorized Telegram sources by name, channel identifier and active status. The MVP-B integration adds authenticated Telegram linking, user-owned delivery history, and delivery from persisted active web alerts. The Discovery templates use a warm palette, locally served SVG assets, and responsive page layouts. Landing-page prices are illustrative. See the [operator validation record](README.md#mvp-a-validation).
+
+## Completed MVP-B
+
+The worker visits explicitly authorized active sources and reads each source on its own checkpoint. Users can link one private bot chat to one account through a single-use code. Each publication can match several alerts and generate one logical delivery per recipient. The linked recipient and the current state of matched alerts are checked before a pending delivery is sent. The dashboard links to private, paginated notification history, and Admin shows worker health and collection status. Published-at time determines the six-hour recovery window and 90-day retention. Timestamps are stored in UTC and presented in America/Sao_Paulo. The operator validated the main live flow as recorded in the [README](README.md#mvp-b-validation).
 
 ## Candidate sources
 

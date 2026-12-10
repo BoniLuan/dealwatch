@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from monitoring.filters import DealFilter, parse_terms
+from monitoring.filters import DealFilter, format_brl, parse_terms
 
 
 class Alert(models.Model):
@@ -38,8 +38,4 @@ class Alert(models.Model):
 
     @property
     def max_price_display(self):
-        if self.max_price_cents is None:
-            return ""
-        reais, cents = divmod(self.max_price_cents, 100)
-        grouped_reais = f"{reais:,}".replace(",", ".")
-        return f"{grouped_reais},{cents:02d}"
+        return format_brl(self.max_price_cents)

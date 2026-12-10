@@ -1,0 +1,6 @@
+{% load i18n %}
+<nav class="notification-nav" aria-label="{% trans 'Notificações' %}">
+  <a class="button button--outline button--small" href="{% url 'alerts:dashboard' %}">{% trans "Meus alertas" %}</a>
+  <a class="button button--outline button--small" href="{% url 'monitoring:telegram' %}">{% trans "Telegram" %}</a>
+  <a class="button button--outline button--small" href="{% url 'monitoring:history' %}">{% trans "Histórico" %}</a>
+</nav>

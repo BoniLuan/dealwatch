@@ -1,0 +1,237 @@
+import asyncio
+import logging
+import re
+from collections import defaultdict
+from datetime import timedelta
+
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+from telethon import errors, utils
+from telethon.tl.types import Channel
+
+from alerts.models import Alert
+
+from .filters import extract_price, normalize
+from .models import AlertMatch, CollectedPublication, Delivery, TelegramLink, TelegramSource, WorkerState
+from .worker import POLL_SECONDS, RECOVERY_WINDOW, OperatorError
+
+logger = logging.getLogger(__name__)
+PAGE_SIZE = 100
+SOURCE_RETRY = timedelta(seconds=60)
+
+
+def source_failed(pk, error, now):
+    TelegramSource.objects.filter(pk=pk).update(
+        last_failure_at=now, last_failure=error, retry_at=now + SOURCE_RETRY,
+        public_username="",
+    )
+
+
+def due_sources(now):
+    return list(TelegramSource.objects.filter(is_active=True, is_authorized=True).filter(
+        Q(retry_at__isnull=True) | Q(retry_at__lte=now)
+    ).order_by("pk"))
+
+
+def collection_allowed(source):
+    return TelegramSource.objects.filter(
+        pk=source.pk, is_active=True, is_authorized=True, identifier=source.identifier,
+    ).update(last_attempt_at=timezone.now())
+
+
+@transaction.atomic
+def pin_peer(source, actual_peer):
+    current = TelegramSource.objects.filter(
+        pk=source.pk, is_active=True, is_authorized=True, identifier=source.identifier,
+    ).first()
+    if current is None:
+        return None
+    if current.peer_id is not None and current.peer_id != actual_peer:
+        raise OperatorError("channel identity changed")
+    if TelegramSource.objects.exclude(pk=source.pk).filter(peer_id=actual_peer).exists():
+        raise OperatorError("channel already registered")
+    if current.peer_id is None:
+        TelegramSource.objects.filter(pk=current.pk).update(peer_id=actual_peer)
+        current.peer_id = actual_peer
+    return current
+
+
+def prepare_page(messages):
+    alerts = Alert.objects.filter(is_active=True, owner__is_active=True).order_by("pk")
+    compiled = [(alert, alert.to_filter()) for alert in alerts]
+    prepared = []
+    for message in messages:
+        text = getattr(message, "message", None) or ""
+        normalized = normalize(text)
+        price = extract_price(text) if normalized else None
+        matches = defaultdict(list)
+        for alert, rule in compiled:
+            if rule.matches_normalized(normalized, price):
+                matches[alert.owner_id].append(alert)
+        prepared.append((message, price, matches))
+    return prepared
+
+
+@transaction.atomic
+def persist_page(source, prepared, username, cursor, started, more, gap=False):
+    current = TelegramSource.objects.filter(
+        pk=source.pk, is_active=True, is_authorized=True, identifier=source.identifier,
+        peer_id=source.peer_id, cursor=source.cursor,
+    ).first()
+    if current is None:
+        return
+    now = timezone.now()
+    cutoff = now - RECOVERY_WINDOW
+    existing = set(CollectedPublication.objects.filter(
+        peer_id=source.peer_id, message_id__in=[message.id for message, _, _ in prepared],
+    ).values_list("message_id", flat=True))
+    records = []
+    for message, price, matches in prepared:
+        cursor = max(cursor, message.id)
+        if message.date < cutoff:
+            gap = True
+        elif message.id not in existing:
+            records.append((CollectedPublication(
+                source=current, peer_id=source.peer_id, message_id=message.id,
+                published_at=message.date, price_cents=price,
+                public_username=username if not getattr(message, "noforwards", True) else "",
+            ), matches))
+    CollectedPublication.objects.bulk_create([item for item, _ in records])
+    owners = {owner for _, matches in records for owner in matches}
+    links = {
+        link.user_id: link for link in TelegramLink.objects.filter(
+            user_id__in=owners, user__is_active=True, chat_id__isnull=False, linked_at__isnull=False,
+        )
+    }
+    alert_ids = {alert.pk for _, matches in records for alerts in matches.values() for alert in alerts}
+    current_alerts = dict(Alert.objects.filter(pk__in=alert_ids, is_active=True)
+                          .values_list("pk", "updated_at"))
+    deliveries = []
+    for publication, matches in records:
+        for owner, matched_alerts in matches.items():
+            link = links.get(owner)
+            matched_alerts = [
+                alert for alert in matched_alerts if current_alerts.get(alert.pk) == alert.updated_at
+            ]
+            if link and matched_alerts:
+                deliveries.append((Delivery(
+                    publication=publication, user_id=owner, link_id_at_match=link.pk,
+                    linked_at_match=link.linked_at,
+                ), matched_alerts))
+    Delivery.objects.bulk_create([delivery for delivery, _ in deliveries])
+    AlertMatch.objects.bulk_create([
+        AlertMatch(delivery=delivery, alert=alert, name=alert.name, alert_updated_at=alert.updated_at)
+        for delivery, matched_alerts in deliveries for alert in matched_alerts
+    ])
+    fields = {
+        "cursor": cursor, "last_success_at": now, "retry_at": None, "public_username": username,
+    }
+    if not more:
+        fields["covered_until"] = started
+    if gap and (current.last_gap_at is None or
+                (current.covered_until and current.last_gap_at <= current.covered_until)):
+        fields["last_gap_at"] = now
+        logger.warning("Source %s has a collection gap outside the six-hour window", source.pk)
+    TelegramSource.objects.filter(pk=current.pk).update(**fields)
+
+
+async def read_page(client, channel, cursor):
+    messages = [
+        message async for message in client.iter_messages(
+            channel, min_id=cursor, reverse=True, limit=PAGE_SIZE + 1
+        )
+    ]
+    return messages[:PAGE_SIZE], len(messages) > PAGE_SIZE
+
+
+async def collect_source(client, source, db):
+    if not await db(collection_allowed, source):
+        return
+    identifier = int(source.identifier) if source.identifier.startswith("-100") else source.identifier
+    try:
+        entity = await client.get_entity(source.peer_id or identifier)
+    except ValueError:
+        if source.peer_id is None or isinstance(identifier, int):
+            raise
+        entity = await client.get_entity(identifier)
+    if not isinstance(entity, Channel) or not entity.broadcast:
+        raise OperatorError("requires a Telegram broadcast channel")
+    source = await db(pin_peer, source, utils.get_peer_id(entity))
+    if source is None:
+        return
+    username = entity.username or ""
+    if entity.noforwards or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{3,31}", username):
+        username = ""
+    started = timezone.now()
+    if source.cursor is None:
+        latest = await client.get_messages(entity, limit=1)
+        await db(persist_page, source, [], username, latest[0].id if latest else 0, started, False)
+        logger.info("Established baseline for source %s", source.pk)
+        return
+    cutoff = started - RECOVERY_WINDOW
+    cursor = source.cursor
+    gap = source.covered_until is not None and source.covered_until < cutoff
+    if gap:
+        # Telethon prioritizes an ID offset over a date offset. Find the old boundary first.
+        older = await client.get_messages(entity, limit=1, offset_date=cutoff)
+        if older:
+            cursor = max(cursor, older[0].id)
+    messages, more = await read_page(client, entity, cursor)
+    eligible = [message for message in messages if message.date >= cutoff]
+    if messages:
+        cursor = max(cursor, messages[-1].id)
+    prepared = await db(prepare_page, eligible) if eligible else []
+    await db(persist_page, source, prepared, username, cursor, started, more, gap or len(eligible) < len(messages))
+
+
+def worker_failure(error, **fields):
+    WorkerState.objects.filter(pk=1).update(
+        last_failure=error, last_failure_at=timezone.now(), **fields,
+    )
+
+
+async def collect_cycle(client, db):
+    now = timezone.now()
+    state = await db(WorkerState.objects.get, pk=1)
+    if state.collection_after and state.collection_after > now:
+        return
+    sources = await db(due_sources, now)
+    if not sources:
+        return
+    if not client.is_connected():
+        await asyncio.wait_for(client.connect(), timeout=30)
+        if not await asyncio.wait_for(client.is_user_authorized(), timeout=15):
+            raise OperatorError("Telegram session is not authorized. Run telegram_poc login.")
+    for source in sources:
+        try:
+            await asyncio.wait_for(collect_source(client, source, db), timeout=45)
+        except errors.FloodWaitError as error:
+            await db(source_failed, source.pk, "FloodWait", timezone.now())
+            await db(worker_failure, "FloodWait", collection_after=timezone.now() + timedelta(seconds=error.seconds))
+            return
+        except errors.UnauthorizedError:
+            raise OperatorError("Telegram authorization was lost.") from None
+        except (ValueError, OperatorError, errors.RPCError, OSError) as error:
+            reason = str(error) if isinstance(error, OperatorError) else type(error).__name__
+            await db(source_failed, source.pk, reason, timezone.now())
+            if not client.is_connected():
+                raise ConnectionError("Telegram connection lost") from None
+
+
+async def collect_forever(client, db):
+    delay = POLL_SECONDS
+    while True:
+        try:
+            await collect_cycle(client, db)
+        except errors.FloodWaitError as error:
+            await db(worker_failure, "FloodWait", collection_after=timezone.now() + timedelta(seconds=error.seconds))
+        except (OSError, errors.ServerError) as error:
+            await db(worker_failure, type(error).__name__)
+            await client.disconnect()
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 120)
+            continue
+        else:
+            delay = POLL_SECONDS
+        await asyncio.sleep(POLL_SECONDS)

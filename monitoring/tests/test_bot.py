@@ -2,7 +2,8 @@ import io
 import json
 from http.client import IncompleteRead
 from unittest.mock import MagicMock
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
+from socket import gaierror
 
 from django.test import SimpleTestCase
 
@@ -59,3 +60,17 @@ class BotTests(SimpleTestCase):
             {"message": {"text": "/start", "chat": {"type": "group", "id": -100}}},
         ]})
         self.assertEqual(self.bot.started_chats(), {940})
+
+    def test_dns_error_is_known_to_precede_sending(self):
+        self.bot.opener.open.side_effect = URLError(gaierror("synthetic DNS failure"))
+        outcome = self.bot.send(77, "Teste")
+        self.assertTrue(outcome.not_sent)
+
+    def test_get_updates_long_poll_includes_committed_offset(self):
+        self.set_reply(200, {"ok": True, "result": [{"update_id": 19}]})
+        updates, delay, error = self.bot.get_updates(19)
+        self.assertEqual((updates, delay, error), ([{"update_id": 19}], 0, None))
+        args, kwargs = self.bot.opener.open.call_args
+        self.assertEqual(json.loads(args[0].data)["offset"], 19)
+        self.assertEqual(json.loads(args[0].data)["timeout"], 20)
+        self.assertEqual(kwargs["timeout"], 30)

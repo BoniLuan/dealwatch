@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}Telegram | DealWatch{% endblock %}
+{% block content %}
+  <section class="shell workspace workspace--narrow" aria-labelledby="telegram-title">
+    <header class="page-heading">
+      <h1 id="telegram-title">Telegram</h1>
+      <p>{% trans "Escolha onde receber as notificações dos seus alertas." %}</p>
+    </header>
+    {% include "monitoring/navigation.html" %}
+    <section class="surface confirmation" aria-labelledby="link-title">
+      <span class="icon-tile">{% include "components/icon.html" with name="send" only %}</span>
+      {% if linked %}
+        <h2 id="link-title">{% trans "Chat vinculado" %}</h2>
+        <p>{% trans "Para trocar de chat, desvincule primeiro o chat atual." %}</p>
+        <form class="form-actions" method="post" action="{% url 'monitoring:unlink' %}">
+          {% csrf_token %}
+          <button class="button button--outline" type="submit">{% trans "Desvincular Telegram" %}</button>
+        </form>
+      {% elif link_url %}
+        <h2 id="link-title">{% trans "Confirme no Telegram" %}</h2>
+        <p>{% trans "Abra o bot e toque em Iniciar no chat privado. O link vale por 10 minutos. Depois, volte a esta página para conferir o estado." %}</p>
+        <div class="form-actions">
+          <a class="button button--primary" href="{{ link_url }}" rel="noreferrer" referrerpolicy="no-referrer">{% trans "Abrir bot do DealWatch" %}</a>
+          <a class="button button--outline" href="{% url 'monitoring:telegram' %}">{% trans "Atualizar estado" %}</a>
+        </div>
+      {% else %}
+        <h2 id="link-title">{% trans "Nenhum chat vinculado" %}</h2>
+        {% if bot_available %}
+          <p>{% trans "Gere um link pessoal para vincular seu chat privado ao DealWatch." %}</p>
+          <form class="form-actions" method="post">
+            {% csrf_token %}
+            <button class="button button--primary" type="submit">{% trans "Gerar link de vinculação" %}</button>
+          </form>
+        {% else %}
+          <p>{% trans "A vinculação está indisponível até que a administração configure o bot." %}</p>
+        {% endif %}
+      {% endif %}
+    </section>
+  </section>
+{% endblock %}

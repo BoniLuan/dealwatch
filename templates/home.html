@@ -57,12 +57,12 @@
         <li>
           <span class="icon-tile">{% include "components/icon.html" with name="radar" only %}</span>
           <h3>{% trans "Acompanhe os canais" %}</h3>
-          <p>{% trans "O DealWatch lê publicações de canais autorizados. A coleta foi validada em um canal de teste." %}</p>
+          <p>{% trans "O DealWatch consulta as publicações de canais autorizados cadastrados pela administração." %}</p>
         </li>
         <li>
           <span class="icon-tile">{% include "components/icon.html" with name="send" only %}</span>
           <h3>{% trans "Receba no Telegram" %}</h3>
-          <p>{% trans "O envio pelo bot já foi testado. A próxima etapa vai conectar as notificações aos seus alertas." %}</p>
+          <p>{% trans "Vincule sua conta ao bot para receber as ofertas que correspondem aos seus alertas." %}</p>
         </li>
       </ol>
     </div>
@@ -74,8 +74,8 @@
       <article><span class="icon-tile">{% include "components/icon.html" with name="bell" only %}</span><h3>{% trans "Alertas personalizados" %}</h3><p>{% trans "Crie um alerta para cada produto ou tipo de oferta que você quer acompanhar." %}</p></article>
       <article><span class="icon-tile">{% include "components/icon.html" with name="sliders" only %}</span><h3>{% trans "Filtros flexíveis" %}</h3><p>{% trans "Combine termos obrigatórios, alternativas e palavras que devem excluir uma publicação." %}</p></article>
       <article><span class="icon-tile">{% include "components/icon.html" with name="tag" only %}</span><h3>{% trans "Controle de preço" %}</h3><p>{% trans "Defina um teto em reais para cada alerta, quando houver um orçamento em mente." %}</p></article>
-      <article><span class="icon-tile">{% include "components/icon.html" with name="radar" only %}</span><h3>{% trans "Monitoramento de fontes" %}</h3><p>{% trans "Cadastro administrativo disponível. A coleta segue restrita ao canal da prova de conceito." %}</p></article>
-      <article><span class="icon-tile">{% include "components/icon.html" with name="send" only %}</span><h3>{% trans "Notificações pelo Telegram" %}</h3><p>{% trans "Entrega ao chat de teste validada. A vinculação com contas está planejada." %}</p></article>
+      <article><span class="icon-tile">{% include "components/icon.html" with name="radar" only %}</span><h3>{% trans "Monitoramento de fontes" %}</h3><p>{% trans "A administração seleciona quais canais autorizados podem ser acompanhados." %}</p></article>
+      <article><span class="icon-tile">{% include "components/icon.html" with name="send" only %}</span><h3>{% trans "Notificações pelo Telegram" %}</h3><p>{% trans "Receba notificações no chat privado que você vinculou à sua conta." %}</p></article>
       <article><span class="icon-tile">{% include "components/icon.html" with name="grid" only %}</span><h3>{% trans "Gerenciamento simples" %}</h3><p>{% trans "Edite, pause ou reative seus alertas em uma única área privada." %}</p></article>
     </div>
   </section>

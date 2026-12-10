@@ -477,3 +477,13 @@ button { cursor: pointer; }
   .row-actions .button { padding-inline: .5rem; }
   .footer-inner { gap: .5rem; }
 }
+
+/* Notification pages use the same navigation and controls as the alert workspace. */
+.notification-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  margin-block: 1rem 1.25rem;
+}
+.confirmation h2 { margin-block: .65rem .4rem; }

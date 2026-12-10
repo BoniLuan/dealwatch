@@ -24,7 +24,7 @@
       </div>
     </dl>
 
-    <p class="notice">{% include "components/icon.html" with name="info" only %}{% trans "O envio pelo Telegram será conectado aos seus alertas em uma próxima etapa." %}</p>
+    {% include "monitoring/navigation.html" %}
 
     {% if alerts %}
       <section class="surface alerts-panel" aria-labelledby="list-title">

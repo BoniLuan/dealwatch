@@ -28,6 +28,14 @@ def normalize(text):
     return " ".join(re.findall(r"[^\W_]+", _fold(text)))
 
 
+def format_brl(cents):
+    if cents is None:
+        return ""
+    reais, fraction = divmod(cents, 100)
+    grouped = f"{reais:,}".replace(",", ".")
+    return f"{grouped},{fraction:02d}"
+
+
 def parse_brl_amount(value):
     """Parse a bare Brazilian amount into integer centavos."""
     if not AMOUNT.fullmatch(value) or len(value) > 20:
@@ -71,7 +79,10 @@ class DealFilter:
     max_price_cents: int | None = None
 
     def matches(self, text, price_cents):
-        normalized = f" {normalize(text)} "
+        return self.matches_normalized(normalize(text), price_cents)
+
+    def matches_normalized(self, text, price_cents):
+        normalized = f" {text} "
 
         def has_term(term):
             return f" {term} " in normalized

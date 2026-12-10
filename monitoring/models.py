@@ -1,6 +1,9 @@
+from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+
+from .filters import format_brl
 
 
 class ChannelProgress(models.Model):
@@ -52,9 +55,21 @@ class TelegramSource(models.Model):
                 _("Informe um @username ou o ID numérico do canal no formato -100…"),
             )
         ],
-        help_text=_("Cadastre somente canais autorizados. O cadastro não inicia a coleta."),
+        help_text=_("Use o identificador de um canal autorizado. A coleta exige confirmação separada."),
     )
     is_active = models.BooleanField(_("Ativa"), default=True)
+    is_authorized = models.BooleanField(_("Coleta autorizada"), default=False)
+    allow_public_links = models.BooleanField(_("Permite links públicos"), default=False)
+    peer_id = models.BigIntegerField(unique=True, null=True, editable=False)
+    cursor = models.PositiveBigIntegerField(null=True, editable=False)
+    covered_until = models.DateTimeField(null=True, editable=False)
+    last_attempt_at = models.DateTimeField(null=True, editable=False)
+    last_success_at = models.DateTimeField(null=True, editable=False)
+    last_failure_at = models.DateTimeField(null=True, editable=False)
+    last_failure = models.CharField(max_length=64, blank=True, editable=False)
+    retry_at = models.DateTimeField(null=True, editable=False)
+    last_gap_at = models.DateTimeField(null=True, editable=False)
+    public_username = models.CharField(max_length=32, blank=True, editable=False)
 
     class Meta:
         ordering = ["name", "pk"]
@@ -67,3 +82,104 @@ class TelegramSource(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class TelegramLink(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    chat_id = models.PositiveBigIntegerField(unique=True, null=True)
+    linked_at = models.DateTimeField(null=True)
+    code_digest = models.CharField(max_length=64, unique=True, null=True)
+    expires_at = models.DateTimeField(null=True)
+
+
+class CollectedPublication(models.Model):
+    source = models.ForeignKey(TelegramSource, on_delete=models.PROTECT)
+    peer_id = models.BigIntegerField()
+    message_id = models.PositiveBigIntegerField()
+    published_at = models.DateTimeField(db_index=True)
+    price_cents = models.PositiveBigIntegerField(null=True)
+    public_username = models.CharField(max_length=32, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["peer_id", "message_id"], name="unique_collected_message")
+        ]
+
+    @property
+    def price_display(self):
+        return format_brl(self.price_cents)
+
+    @property
+    def original_url(self):
+        if (
+            self.public_username
+            and self.source.is_authorized
+            and self.source.allow_public_links
+            and self.source.public_username == self.public_username
+        ):
+            return f"https://t.me/{self.public_username}/{self.message_id}"
+        return ""
+
+
+class Delivery(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Pendente")
+        SENDING = "sending", _("Em envio")
+        SENT = "sent", _("Enviada")
+        FAILED = "failed", _("Falha")
+        UNCERTAIN = "uncertain", _("Entrega incerta")
+        SUPPRESSED = "suppressed", _("Suprimida")
+
+    publication = models.ForeignKey(CollectedPublication, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    link_id_at_match = models.PositiveBigIntegerField()
+    linked_at_match = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    status = models.CharField(max_length=10, choices=Status, default=Status.PENDING)
+    bot_message_id = models.PositiveBigIntegerField(null=True)
+    error_code = models.PositiveSmallIntegerField(null=True)
+    reason = models.CharField(max_length=32, blank=True)
+
+    @property
+    def suppression_reason(self):
+        return {
+            "expired": _("A publicação saiu da janela de envio."),
+            "source_disabled": _("A coleta da fonte foi desativada."),
+            "recipient_changed": _("A conta ou a vinculação mudou antes do envio."),
+            "alerts_changed": _("Os alertas mudaram antes do envio."),
+        }.get(self.reason, "")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["publication", "user"], name="unique_publication_recipient")
+        ]
+        indexes = [models.Index(fields=["status", "created_at", "id"])]
+
+
+class AlertMatch(models.Model):
+    delivery = models.ForeignKey(Delivery, on_delete=models.CASCADE, related_name="matches")
+    alert = models.ForeignKey("alerts.Alert", null=True, on_delete=models.SET_NULL)
+    name = models.CharField(max_length=120)
+    alert_updated_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["delivery", "alert"], name="unique_delivery_alert_match")
+        ]
+
+
+class WorkerState(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    bot_id = models.PositiveBigIntegerField(null=True)
+    bot_offset = models.PositiveBigIntegerField(default=0)
+    last_bot_update_at = models.DateTimeField(null=True)
+    heartbeat_at = models.DateTimeField(null=True)
+    last_failure_at = models.DateTimeField(null=True)
+    last_failure = models.CharField(max_length=64, blank=True)
+    collection_after = models.DateTimeField(null=True)
+    send_after = models.DateTimeField(null=True)
+
+    class Meta:
+        verbose_name = _("estado do worker")
+        verbose_name_plural = _("saúde do worker")

@@ -4,6 +4,8 @@ x-dealwatch: &dealwatch
   build: .
   image: dealwatch-dev:0.1.0
   user: "${DEALWATCH_UID:-1000}:${DEALWATCH_GID:-1000}"
+  environment:
+    DEALWATCH_BOT_USERNAME: "${DEALWATCH_BOT_USERNAME:-DealWatchExampleBot}"
   read_only: true
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
@@ -33,7 +35,7 @@ services:
     <<: *dealwatch
     profiles: [telegram]
     entrypoint: ["/bin/sh", "-ec", "set -a; . /app/.local/telegram/worker.env; exec \"$@\"", "dealwatch-worker"]
-    command: ["python", "manage.py", "telegram_poc", "watch"]
+    command: ["python", "manage.py", "telegram_worker"]
     volumes:
       - type: bind
         source: ./.local/data

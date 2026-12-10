@@ -32,12 +32,41 @@ Create a regular user at `/admin/auth/user/add/` using the superuser account cre
 | `/alertas/<id>/editar/` | Edit an owned alert |
 | `/alertas/<id>/pausar/`, `/alertas/<id>/ativar/` | Change an owned alert's state via POST |
 | `/alertas/<id>/excluir/` | Confirm deletion, then submit via POST |
-| `/admin/` | Django administration for users and Telegram source records |
+| `/notificacoes/telegram/` | Telegram linking and unlinking |
+| `/notificacoes/historico/` | Private notification history |
+| `/admin/` | Users, source authorization, and worker health |
 | `/healthz/` | Web liveness |
 
 Run `.venv/bin/python manage.py test` for the isolated automated suite. Stop the development server with Ctrl+C and unset `DEALWATCH_DATA_DIR` before running the original Telegram proof of concept. The default database remains `.local/data/dealwatch.sqlite3`. Set a private `DEALWATCH_SECRET_KEY` in the web environment if preview sessions should survive a server restart.
 
-MVP-A uses the Discovery interface in Brazilian Portuguese. The landing page illustrates example offers with fictional prices. The interface serves its stylesheet, icons and artwork locally. Per-user bot linking, notification history and delivery from web alerts are future work. Adding a source in Django Admin records the channel without starting collection.
+MVP-A uses the Discovery interface in Brazilian Portuguese. The landing page illustrates example offers with fictional prices. The interface serves its stylesheet, icons and artwork locally. The integrated worker, bot linking and private history are implemented. The operator validated the main MVP-B flow live.
+
+## MVP-B validation
+
+The [roadmap](ROADMAP.md#pre-publication-validation) lists the complementary manual checks to perform before publication.
+
+## Validate MVP-B with an authorized test source
+
+Use the same isolated database in both terminals. This setup preserves the proof-of-concept database and the MVP-A preview:
+
+Use an available loopback port if needed. The web terminal needs only the public bot username, never the token or session. In Django Admin, create a regular user and add the owned or explicitly authorized test channel. Confirm **Coleta autorizada** and **Ativa**. Enable **Permite links públicos** only when direct links may be shared. Existing source records start without authorization after migration. The worker never joins a channel. Numeric channel IDs require that the account can already resolve the channel through the session. Prefer an authorized public `@username` for the first validation.
+
+In a separate terminal, stop any running diagnostic watcher or other consumer of this bot. Reuse the local test session and private worker environment you configured for the PoC. Source only the trusted owner-only file in the worker terminal:
+
+The worker verifies the bot name using its private token before polling. The private environment supplies `DEALWATCH_TELEGRAM_API_ID`, `DEALWATCH_TELEGRAM_API_HASH` and `DEALWATCH_BOT_TOKEN`. The local Telethon session must already be authorized. If an interactive login is required, stop the worker and use the `telegram_poc login` example below under the operator's control. The `DEALWATCH_TEST_*` variables remain specific to the PoC. Run one worker per database and bot. The diagnostic `chat-id`, login and worker commands share a file lock in the private session directory. External deployments using the same bot cannot share that lock and must stay stopped.
+
+1. Sign in as the regular user. Open **Telegram** from the dashboard, generate a link and press **Iniciar** in the private bot chat. Return to the web page and refresh. Each new request replaces the previous code. Only its hash is stored, and it expires after ten minutes. Unlink first to move a chat. A chat linked to another account must be released from that account before a new association.
+2. Create two active alerts with the same synthetic search term. Wait for the baseline log and publish one matching test post. Check that one notification lists both alerts and appears only in that user's history. A second account with a different private chat may receive its own alert independently.
+3. Edit or pause an alert while the worker runs. Publish another synthetic post, then check the results. Disable the source or unlink the chat to review the corresponding gate.
+4. With collection active, stop the worker, publish a matching post and restart within six hours. Verify recovery and restart again to check that the same post is not delivered twice. Django Admin shows the heartbeat, last failure, pending count and oldest pending age, plus success and gap timestamps for each source.
+
+Stop the worker and web server with Ctrl+C. To return to the original PoC later, unset `DEALWATCH_DATA_DIR` before running its commands.
+
+### Delivery states and operational limits
+
+The history shows pending, sending, sent, failed, uncertain and suppressed outcomes. Pending work is sent at a maximum of one notification per second. A confirmed rate-limit rejection is retried after the provider delay. A DNS failure before a request is sent is retried after 15 seconds. Other explicit rejections are final. Timeouts, ambiguous responses and interrupted sends are recorded as uncertain without an automatic resend. Pending results expire when the publication leaves the six-hour window. Revoked sources, inactive users, changed links and alerts edited or paused since matching can suppress pending delivery. The check runs immediately before claiming the send. An HTTP request already in progress may still finish.
+
+Each eligible source processes up to 100 posts, oldest first, per polling pass. Further pages remain eligible on the next pass. A first baseline or reactivation through Admin starts with new posts. Recovery covers history still visible in the last six hours, and outages that extend beyond that window record a gap. The bot's own update queue is limited by Telegram retention. Store a consistent SQLite backup using the SQLite backup API or a copy taken with both processes stopped. Exclude the worker's private directory from conventional backups.
 
 ## Configure Telegram in your own terminal
 
@@ -63,6 +92,6 @@ The price parser requires an explicit `R$` amount. It recognizes common Brazilia
 
 ## Isolated Compose development
 
-Prepare `.local/data` for the Compose bind mount. Prepare the private Telegram config only if you intend to run the proof-of-concept worker. Use a non-root host user and export the UID/GID before starting the project. Use either the host worker or the Compose worker for the same data and session.
+Prepare `.local/data` for the Compose bind mount. Prepare the private Telegram config only if you intend to run a worker. Compose defaults to the integrated worker and shared local data volume. Use a non-root host user and export the UID/GID before starting the project. Use either the host worker or the Compose worker for the same data and session.
 
 Explicitly targeting `worker` with `docker compose run` activates its profile for that invocation. The `dealwatch-dev` project uses its own network and has no host port mappings. To stop its services, use `docker compose --profile telegram stop`.

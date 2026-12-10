@@ -1,47 +1,15 @@
 import asyncio
-import fcntl
 import os
-import re
-import stat
 import sys
-from contextlib import contextmanager
 from getpass import getpass
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from telethon import TelegramClient, errors
+from telethon import errors
 
-from monitoring.bot import TelegramBot
 from monitoring.filters import DealFilter, parse_brl_amount, parse_terms
+from monitoring.runtime import build_bot, exclusive_worker, private_client, required
 from monitoring.worker import OperatorError, watch
-
-
-def required(name, pattern):
-    value = os.environ.get(name, "").strip()
-    if not re.fullmatch(pattern, value):
-        raise CommandError(f"Set a valid {name} in the private worker environment.")
-    return value
-
-
-def require_private(path, kind):
-    try:
-        info = path.lstat()
-    except FileNotFoundError:
-        raise CommandError(f"Create the private {path.name} path before continuing.") from None
-    if not kind(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise CommandError(f"{path.name} must be private and owned by the worker user.")
-
-
-@contextmanager
-def exclusive_worker(directory):
-    require_private(directory, stat.S_ISDIR)
-    descriptor = os.open(directory / "worker.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-    with os.fdopen(descriptor, "r+b") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise CommandError("Another DealWatch watcher or login already holds the session.") from None
-        yield
 
 
 async def login(client):
@@ -79,28 +47,14 @@ class Command(BaseCommand):
 
     def run_action(self, action):
         if action == "chat-id":
-            self.chat_id()
+            with exclusive_worker(settings.TELEGRAM_DIR):
+                self.chat_id()
             return
         if action == "login" and not sys.stdin.isatty():
             raise CommandError("Run login interactively in your own terminal.")
 
-        api_id = int(required("DEALWATCH_TELEGRAM_API_ID", r"[1-9][0-9]{0,9}"))
-        api_hash = required("DEALWATCH_TELEGRAM_API_HASH", r"[a-fA-F0-9]{32}")
-        directory = settings.TELEGRAM_DIR
-        previous_umask = os.umask(0o077)
-        try:
-            with exclusive_worker(directory):
-                session = directory / "dealwatch.session"
-                if action == "watch" or session.exists() or session.is_symlink():
-                    require_private(session, stat.S_ISREG)
-                client = TelegramClient(
-                    session, api_id, api_hash, receive_updates=False, auto_reconnect=False,
-                    connection_retries=1, request_retries=1, flood_sleep_threshold=0,
-                    raise_last_call_error=True,
-                )
-                asyncio.run(self.run_client(client, action))
-        finally:
-            os.umask(previous_umask)
+        with private_client(interactive=action == "login") as client:
+            asyncio.run(self.run_client(client, action))
 
     async def run_client(self, client, action):
         try:
@@ -110,7 +64,7 @@ class Command(BaseCommand):
                 return
 
             source = required("DEALWATCH_TEST_CHANNEL", r"@[A-Za-z][A-Za-z0-9_]{3,31}")
-            bot = self.bot()
+            bot = build_bot()
             chat_id = int(required("DEALWATCH_TEST_CHAT_ID", r"[1-9][0-9]{0,15}"))
             maximum = os.environ.get("DEALWATCH_MAX_PRICE_BRL", "").strip()
             try:
@@ -130,13 +84,9 @@ class Command(BaseCommand):
         finally:
             await client.disconnect()
 
-    @staticmethod
-    def bot():
-        return TelegramBot(required("DEALWATCH_BOT_TOKEN", r"[0-9]{5,20}:[A-Za-z0-9_-]{25,100}"))
-
     def chat_id(self):
         try:
-            chats = self.bot().started_chats()
+            chats = build_bot().started_chats()
         except ValueError:
             raise CommandError("Could not read bot updates. Check the token and disable any webhook.") from None
         if len(chats) != 1:

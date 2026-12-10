@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Histórico" %} | DealWatch{% endblock %}
+{% block content %}
+  <div class="shell workspace">
+    <header class="page-heading">
+      <h1>{% trans "Histórico" %}</h1>
+      <p>{% trans "Acompanhe as notificações dos seus alertas vinculados ao Telegram." %}</p>
+    </header>
+    {% include "monitoring/navigation.html" %}
+    {% if deliveries %}
+      <section class="surface alerts-panel" aria-labelledby="history-title">
+        <h2 id="history-title">{% trans "Notificações" %}</h2>
+        <ul class="alert-list">
+          {% for delivery in deliveries %}
+            {% with publication=delivery.publication %}
+              <li>
+                <div class="alert-details">
+                  <span class="icon-tile icon-tile--neutral">{% include "components/icon.html" with name="bell" only %}</span>
+                  <div>
+                    <div class="alert-title">
+                      <h3>{% for match in delivery.matches.all %}{{ match.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</h3>
+                      <span class="status{% if delivery.status == 'sent' %} status--active{% endif %}">{{ delivery.get_status_display }}</span>
+                    </div>
+                    <p>{{ publication.source.name }} · <time datetime="{{ publication.published_at|date:'c' }}">{{ publication.published_at|date:"d/m/Y H:i T" }}</time> · {% trans "Publicação" %} #{{ publication.message_id }}</p>
+                    {% if delivery.status == "suppressed" and delivery.suppression_reason %}<p>{{ delivery.suppression_reason }}</p>{% endif %}
+                    {% if publication.price_cents != None %}<p>{% trans "Preço divulgado" %}: R$ {{ publication.price_display }}</p>{% endif %}
+                  </div>
+                </div>
+                {% if publication.original_url %}
+                  <a class="button button--outline button--small" href="{{ publication.original_url }}" rel="noreferrer">{% trans "Ver publicação" %}</a>
+                {% endif %}
+              </li>
+            {% endwith %}
+          {% endfor %}
+        </ul>
+      </section>
+      {% if is_paginated %}
+        <nav class="notification-nav" aria-label="{% trans 'Páginas do histórico' %}">
+          {% if page_obj.has_previous %}<a class="button button--outline button--small" href="?page={{ page_obj.previous_page_number }}">{% trans "Anterior" %}</a>{% endif %}
+          {% blocktrans with current=page_obj.number total=paginator.num_pages %}Página {{ current }} de {{ total }}{% endblocktrans %}
+          {% if page_obj.has_next %}<a class="button button--outline button--small" href="?page={{ page_obj.next_page_number }}">{% trans "Próxima" %}</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <section class="surface empty-state">
+        <span class="icon-tile">{% include "components/icon.html" with name="bell" only %}</span>
+        <h2>{% trans "Seu histórico está vazio." %}</h2>
+        <p>{% trans "As notificações aparecerão aqui quando uma publicação corresponder a um alerta e seu Telegram estiver vinculado." %}</p>
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}

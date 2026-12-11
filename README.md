@@ -108,4 +108,6 @@ Explicitly targeting `worker` with `docker compose run` activates its profile fo
 
 ## 0.3 release
 
+The [0.3.2 release record](ops/RELEASE-0.3.2.md) documents the pricing, notification and thumbnail refinements, rollout checks and rollback.
+
  Live media is enabled only on the authorized DealWatch Lab source. The [0.3.1 hotfix](ops/RELEASE-0.3.1.md) records the five production results, the photo queue fix and the remaining live photo-send check.

@@ -16,7 +16,7 @@ The MVP was completed on 2026-12-10 with the production validation documented in
 
 ## 0.3.0 functional evolution
 
-- Implemented for review: select the lowest identifiable purchase total tied to the matched product. Compute installment totals in integer centavos. Display freight separately and avoid automatic deductions from cashback or coupons. Offer a per-alert opt-in to accept unknown or ambiguous prices with a cap, disabled initially. Payment-method preferences are deferred.
+- Released: select the lowest identifiable purchase total tied to the matched product. Compute installment totals in integer centavos. Display freight separately and avoid automatic deductions from cashback or coupons. Offer a per-alert opt-in to accept unknown or ambiguous prices with a cap, disabled initially. Payment-method preferences are deferred.
 
 ## Operational follow-ups
 

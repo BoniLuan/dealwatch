@@ -1,6 +1,6 @@
 # DealWatch specification
 
-Version: 0.2.0. DealWatch is a personalized deal monitoring and notification platform for personal use and portfolio demonstration.
+Version: 0.3.0. DealWatch is a personalized deal monitoring and notification platform for personal use and portfolio demonstration.
 
 ## Approved product scope
 
@@ -35,7 +35,7 @@ The public page demonstrates the existing alert workflow with illustrative value
 
 From the alert editor, a signed-in user can evaluate unsaved terms and the optional maximum price against a sample publication. The result explains the actual matcher conditions and price extraction. The test never creates an alert, publication or delivery and never sends the input to Telegram. It requires JavaScript, authentication, CSRF and ownership when the editor refers to an existing alert.
 
-## 0.3.0 functional worktree
+## 0.3.0 functional release
 
 History removal hides the owner's terminal deliveries from the list, search and filter options. A single row, current-page selection, all filtered results and all retained history are supported. Pending and sending deliveries stay visible and continue through the worker. The seven-day sent count, shared publications, delivery state, matched-alert records and 90-day expiry are preserved.
 

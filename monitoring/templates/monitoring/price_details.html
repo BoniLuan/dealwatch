@@ -1,0 +1,5 @@
+{% if price.details %}
+  <ul class="price-details">
+    {% for detail in price.details %}<li>{{ detail }}</li>{% endfor %}
+  </ul>
+{% endif %}

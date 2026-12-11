@@ -13,7 +13,9 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from config.fragments import dialog_redirect, wants_fragment
-from monitoring.filters import extract_price, format_brl, normalize
+from monitoring.filters import format_brl, normalize
+from monitoring.matching import evaluate_offer
+from monitoring.price_display import present_price
 
 from .forms import MAX_SAMPLE_LENGTH, TERM_FIELDS, AlertForm, AlertTestRulesForm, PublicationSampleForm
 from .models import Alert
@@ -90,6 +92,7 @@ class AlertCreateView(LoginRequiredMixin, AlertFeedbackMixin, CreateView):
         return {
             "max_price": self.selected_model.max_price_display,
             "is_active": self.selected_model.is_active,
+            "allow_unconfirmed_price": self.selected_model.allow_unconfirmed_price,
             "match_mode": self.selected_model.match_mode,
             **{field: getattr(self.selected_model, field) for field in TERM_FIELDS},
         }
@@ -146,7 +149,7 @@ def set_active(request, pk, active):
 @never_cache
 @login_required
 @require_POST
-@sensitive_post_parameters("sample", *TERM_FIELDS, "max_price")
+@sensitive_post_parameters("sample", *TERM_FIELDS, "max_price", "allow_unconfirmed_price")
 @sensitive_variables("text", "sample")
 def test_alert_rules(request, pk=None):
     template = "alerts/test_result.html"
@@ -170,9 +173,8 @@ def test_alert_rules(request, pk=None):
         return render(request, template, {"forms": (rules, sample)}, status=422)
 
     text = sample.cleaned_data["sample"]
-    price = extract_price(text)
     rule = rules.to_filter()
-    result = rule.evaluate(text, price)
+    result, decision = evaluate_offer(rule, text)
     groups = []
     configured = rules.instance.rule_terms
     for key, passed, label in (
@@ -196,6 +198,8 @@ def test_alert_rules(request, pk=None):
         "evaluation": result,
         "match_mode": rules.instance.get_match_mode_display(),
         "groups": groups,
-        "price": format_brl(price),
+        "price": format_brl(decision.cents),
+        "offer_price": present_price(decision.snapshot()),
+        "unverified_limit": rule.max_price_cents is not None and decision.cents is None and rule.allow_unconfirmed_price,
         "limit": format_brl(rule.max_price_cents),
     })

@@ -58,6 +58,7 @@ function enhanceEditor(form) {
   const output = form.querySelector("[data-rule-output]");
   const warning = form.querySelector("[data-rule-conflict]");
   const money = form.querySelector("[data-money]");
+  const unconfirmed = form.elements.namedItem("allow_unconfirmed_price");
   let dirty = false;
   const tags = [...form.querySelectorAll("[data-tags]")].map(source => enhanceTags(source, () => {
     dirty = true;
@@ -72,6 +73,10 @@ function enhanceEditor(form) {
   });
   form.addEventListener("change", event => {
     if (!event.target.closest("[data-alert-tester]")) dirty = true;
+    if (event.target === unconfirmed) {
+      tester?.invalidate();
+      updateSummary();
+    }
   });
   form.closest("[data-dialog-content]")?.querySelector("[data-model-picker]")?.addEventListener("submit", event => {
     if (dirty && !window.confirm("Substituir o preenchimento atual pela configuração selecionada?")) {
@@ -86,7 +91,8 @@ function enhanceEditor(form) {
     if (required.length) rules.push("exige todos: " + required.join(", "));
     if (alternative.length) rules.push("aceita ao menos um: " + alternative.join(", "));
     if (excluded.length) rules.push("exclui qualquer um: " + excluded.join(", "));
-    if (price) rules.push("limita a R$ " + price + ", com preço total identificado");
+    if (price) rules.push("limita a R$ " + price + (unconfirmed.checked
+      ? " quando o preço puder ser confirmado" : ", com preço total identificado"));
     if (price === "") rules.push("sem preço máximo");
     output.textContent = required.length || alternative.length
       ? "A regra " + rules.join(", ") + "."
@@ -185,6 +191,7 @@ function enhanceTester(form, prepareRules) {
     for (const name of ["csrfmiddlewaretoken", "required_terms", "alternative_terms", "excluded_terms", "max_price", "match_mode"]) {
       fields.set(name, form.elements.namedItem(name).value);
     }
+    fields.set("allow_unconfirmed_price", String(form.elements.namedItem("allow_unconfirmed_price").checked));
     fields.set("sample", sample.value);
     const request = new AbortController();
     pending = request;

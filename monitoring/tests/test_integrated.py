@@ -6,6 +6,7 @@ from asgiref.sync import async_to_sync, sync_to_async
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.test import TransactionTestCase
+from django.urls import reverse
 from django.utils import timezone
 from telethon.errors import FloodWaitError
 from telethon.tl.types import Channel, ChatPhotoEmpty
@@ -81,13 +82,13 @@ class IntegratedTests(TransactionTestCase):
         self.assertEqual(AlertMatch.objects.count(), 3)
         first = claim_next(self.now)
         self.assertEqual(first[1], 1)
-        self.assertIn("First, Second", first[2])
-        self.assertIn("https://t.me/test_source/11", first[2])
+        self.assertIn("First, Second", first[2].text)
+        self.assertIn(("Ver publicação", "https://t.me/test_source/11"), first[2].buttons)
         finish_delivery(first[0], DeliveryResult(Delivery.Status.SENT, 42), self.now)
         second = claim_next(self.now)
         self.assertEqual(second[1], 2)
-        self.assertIn("Third", second[2])
-        self.assertNotIn("First", second[2])
+        self.assertIn("Third", second[2].text)
+        self.assertNotIn("First", second[2].text)
         with self.assertRaises(IntegrityError), transaction.atomic():
             Delivery.objects.create(
                 publication=CollectedPublication.objects.get(), user=self.alice,
@@ -97,12 +98,32 @@ class IntegratedTests(TransactionTestCase):
     def test_price_cap_and_protected_links(self):
         self.alert(self.alice, max_price_cents=190000)
         self.record(
-            post(11, self.now, "split 12x de R$ 150"),
+            post(11, self.now, "split 12x de R$ 160"),
             post(12, self.now, "split R$ 1.900,01"),
             post(13, self.now, "split R$ 1.900,00", protected=True),
         )
         self.assertEqual(Delivery.objects.get().publication.message_id, 13)
-        self.assertNotIn("https://", claim_next(self.now)[2])
+        self.assertNotIn("Ver publicação", dict(claim_next(self.now)[2].buttons))
+
+    def test_multiple_prices_remain_attached_to_alerts_in_one_delivery(self):
+        Alert.objects.create(owner=self.alice, name="Meu notebook", required_terms="Notebook|SSD 1 TB")
+        Alert.objects.create(owner=self.alice, name="Meu celular", required_terms="Celular")
+        Alert.objects.create(owner=self.bob, name="Somente celular", required_terms="Celular")
+        item = post(11, self.now, "Notebook SSD 1TB R$ 999 no Pix\nCelular OLED R$ 499 no cartão")
+        self.record(item)
+        self.record(item)
+        self.assertEqual(Delivery.objects.count(), 2)
+        by_alert = {match.name: match.price_decision["selected"]["cents"] for match in AlertMatch.objects.all()}
+        self.assertEqual(by_alert, {"Meu notebook": 99900, "Meu celular": 49900, "Somente celular": 49900})
+        self.assertIsNone(CollectedPublication.objects.get().price_cents)
+        first = claim_next(self.now)
+        self.assertIn("<b>R$ 999,00</b> · Meu notebook", first[2].text)
+        self.assertIn("<b>R$ 499,00</b> · Meu celular", first[2].text)
+        self.client.force_login(self.alice)
+        response = self.client.get(reverse("monitoring:history"))
+        self.assertContains(response, "R$ 999,00")
+        self.assertContains(response, "R$ 499,00")
+        self.assertNotContains(response, "Somente celular")
 
     def test_paused_edited_or_deleted_alerts_are_revalidated(self):
         alert = self.alert(self.alice)
@@ -250,7 +271,7 @@ class IntegratedTests(TransactionTestCase):
         self.assertEqual(self.source.cursor, 11)
         self.assertEqual(self.source.last_failure, "channel identity changed")
         self.assertEqual(Delivery.objects.get().publication.original_url, "")
-        self.assertNotIn("https://", claim_next(self.now)[2])
+        self.assertNotIn("Ver publicação", dict(claim_next(self.now)[2].buttons))
 
     def test_flood_wait_blocks_further_collection_on_the_account(self):
         TelegramSource.objects.create(name="Second", identifier="@second", is_authorized=True)

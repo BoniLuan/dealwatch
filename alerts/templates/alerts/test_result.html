@@ -16,6 +16,7 @@
     <h3>{% if evaluation.matched %}{% trans "A publicação corresponde ao alerta." %}{% else %}{% trans "A publicação não corresponde ao alerta." %}{% endif %}</h3>
     <p class="field-help">{% trans "Modo de matching" %}: {{ match_mode }}</p>
     {% if not evaluation.has_text %}<p class="field-help">{% trans "Nenhum termo foi reconhecido no texto informado." %}</p>{% endif %}
+    {% if not evaluation.associated %}<p class="field-help">{% trans "Os termos não aparecem juntos em uma oferta identificável." %}</p>{% endif %}
     <dl class="test-checks">
       {% for group in groups %}
         <div>
@@ -33,15 +34,22 @@
       <div>
         <dt>{% trans "Limite de preço" %}</dt>
         <dd>
-          {% include "alerts/test_state.html" with passed=evaluation.price only %}
-          {% if limit and not price %}
-            <p>{% trans "Com um limite configurado, é necessário identificar um preço total na publicação." %}</p>
+          {% if unverified_limit %}
+            <span class="status">{% trans "Limite não verificado" %}</span>
+            <p>{% trans "A preferência do alerta aceita ofertas sem preço confirmado." %}</p>
+          {% else %}
+            {% include "alerts/test_state.html" with passed=evaluation.price only %}
+            {% if limit and not price %}
+              <p>{% trans "Com um limite configurado, é necessário identificar um preço total na publicação." %}</p>
+            {% endif %}
           {% endif %}
           {% if limit %}<p>{% trans "Preço máximo" %}: R$ {{ limit }}</p>{% endif %}
         </dd>
       </div>
     </dl>
-    <p><strong>{% trans "Preço identificado" %}:</strong> {% if price %}R$ {{ price }}{% else %}{% trans "Não identificado" %}{% endif %}</p>
+    <p><strong>{% if offer_price.state == "identified" %}{% trans "Preço identificado" %}{% else %}{% trans "Preço da oferta" %}{% endif %}:</strong> {{ offer_price.headline }}</p>
+    {% include "monitoring/price_details.html" with price=offer_price only %}
+    {% if offer_price.reason %}<p class="field-help">{{ offer_price.reason }}</p>{% endif %}
     <p class="field-help">{% trans "O teste verifica apenas os termos e o preço. O envio depende também da coleta, da vinculação e do estado do alerta." %}</p>
   {% endif %}
 </div>

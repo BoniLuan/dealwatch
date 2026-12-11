@@ -137,10 +137,10 @@ class PersistenceTests(TransactionTestCase):
         self.add_match()
         publication = Publication.objects.get()
         channel = SimpleNamespace(title="Canal de teste", username="teste", noforwards=False)
-        self.assertIn("https://t.me/teste/1", notification_text(channel, publication, True))
-        self.assertNotIn("https://", notification_text(channel, publication, False))
+        self.assertIn(("Ver publicação", "https://t.me/teste/1"), notification_text(channel, publication, True).buttons)
+        self.assertNotIn("Ver publicação", dict(notification_text(channel, publication, False).buttons))
         publication.link_allowed = False
-        self.assertNotIn("https://", notification_text(channel, publication, True))
+        self.assertNotIn("Ver publicação", dict(notification_text(channel, publication, True).buttons))
 
     @patch("monitoring.worker.asyncio.sleep", new_callable=AsyncMock)
     def test_mocked_delivery_records_success_and_does_not_send_twice(self, sleep):
@@ -153,7 +153,7 @@ class PersistenceTests(TransactionTestCase):
         async_to_sync(deliver_pending)(channel, bot, 77, True)
         bot.send.assert_called_once()
         self.assertEqual(bot.send.call_args.args[0], 77)
-        self.assertIn("não verificados", bot.send.call_args.args[1])
+        self.assertIn("não verificados", bot.send.call_args.args[1].text)
         self.assertEqual(Publication.objects.get().bot_message_id, 301)
         self.assertEqual(Publication.objects.get().status, Status.SENT)
 

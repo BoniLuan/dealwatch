@@ -41,6 +41,8 @@ History removal hides the owner's terminal deliveries from the list, search and 
 
 New alerts use flexible matching; existing alerts retain precise matching and templates retain their source mode. Flexible mode expands approved spellings, separators and known quantities for required and alternative terms. Negatives retain precise comparison. The tester runs the same rule predicates and explains recognized variants before saving.
 
+The integrated worker evaluates monetary candidates in their product block and compares the lowest identifiable purchase total against the cap. Freight, coupons and cashback are separate conditions. Alerts may opt in to unknown or ambiguous prices with a cap. The option defaults off and those matches are labeled as unverified. The tester applies the same strategy. Telegram text uses escaped HTML and inline buttons, subject to the existing publication-link authorization.
+
 ## Candidate sources
 
 ## Example alert configuration

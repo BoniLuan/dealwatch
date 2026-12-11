@@ -21,6 +21,10 @@ class Alert(models.Model):
         _("Modo de matching"), max_length=8, choices=MatchMode.choices,
         default=MatchMode.FLEXIBLE, db_default=MatchMode.PRECISE,
     )
+    allow_unconfirmed_price = models.BooleanField(
+        _("Aceitar ofertas sem preço confirmado"), default=False, db_default=False,
+        help_text=_("Se houver um preço máximo, o limite não poderá ser verificado nessas publicações."),
+    )
     is_active = models.BooleanField(_("Ativo"), default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -39,6 +43,7 @@ class Alert(models.Model):
             alternatives=parse_terms(alternatives),
             excluded=parse_terms(self.excluded_terms.replace("\n", "|")),
             max_price_cents=self.max_price_cents,
+            allow_unconfirmed_price=self.allow_unconfirmed_price,
             positive_variants=(compile_positive_variants(required, alternatives)
                                if self.match_mode == self.MatchMode.FLEXIBLE else {}),
         )

@@ -6,7 +6,7 @@ from django.test import Client, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from monitoring.filters import extract_price
+from monitoring.matching import OfferMatches
 from monitoring.models import CollectedPublication, Delivery
 
 from .forms import MAX_SAMPLE_LENGTH, AlertForm
@@ -69,7 +69,7 @@ class AlertTesterTests(TestCase):
     def test_price_semantics_and_unconfigured_conditions(self):
         for sample, ceiling, passed, matched, display in (
             ("ciclo frio R$ 1.900,01", "1.900,00", False, False, "1.900,01"),
-            ("ciclo frio 12x de R$ 199,00", "1.900,00", False, False, ""),
+            ("ciclo frio 12x de R$ 199,00", "1.900,00", False, False, "2.388,00"),
             ("ciclo frio R$ 0,00", "0,00", True, True, "0,00"),
             ("ciclo frio R$ 0,01", "0,00", False, False, "0,01"),
             ("ciclo frio sem preço", "", None, True, ""),
@@ -100,7 +100,7 @@ class AlertTesterTests(TestCase):
                 self.assertTrue(editor.is_valid(), editor.errors)
                 rule = editor.save(commit=False).to_filter()
                 detailed = self.send(sample=sample, **config).context["evaluation"]
-                self.assertEqual(detailed.matched, rule.matches(sample, extract_price(sample)))
+                self.assertEqual(detailed.matched, OfferMatches.prepare(sample, flexible=rule.is_flexible).match(rule) is not None)
 
     def test_rejects_empty_sample_invalid_rules_and_input_limits(self):
         for changes in (
@@ -115,6 +115,17 @@ class AlertTesterTests(TestCase):
                 self.assertContains(response, "Revise os dados do teste", status_code=422)
         self.assertEqual(self.send(sample="a" * (128 * 1024)).status_code, 413)
         self.assertEqual(self.client.post(self.url, {"sample": "texto"}).status_code, 415)
+
+    def test_unsaved_preference_and_invalid_toggle(self):
+        values = dict(sample="inverter ciclo frio, preço a consultar", max_price="999", alternative_terms="")
+        without = self.send(**values)
+        self.assertFalse(without.context["evaluation"].matched)
+        accepted = self.send(**values, allow_unconfirmed_price="true")
+        self.assertTrue(accepted.context["evaluation"].matched)
+        self.assertContains(accepted, "Limite não verificado")
+        rejected = self.send(**(values | {"sample": "inverter ciclo frio R$ 1.000"}), allow_unconfirmed_price="true")
+        self.assertFalse(rejected.context["evaluation"].matched)
+        self.assertEqual(self.send(**values, allow_unconfirmed_price="invalid").status_code, 422)
 
     def test_requires_authentication_post_csrf_and_ownership(self):
         anonymous = Client()

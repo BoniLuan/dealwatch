@@ -106,6 +106,7 @@ class MatchEvaluation:
     price: bool | None
     positive_matches: dict[str, str]
     negative_matches: frozenset[str]
+    associated: bool = True
 
     @property
     def found_terms(self):
@@ -113,7 +114,7 @@ class MatchEvaluation:
 
     @property
     def matched(self):
-        return _conditions_pass((self.has_text, self.required, self.alternatives, self.excluded, self.price))
+        return _conditions_pass((self.has_text, self.required, self.alternatives, self.excluded, self.price, self.associated))
 
 
 def _conditions_pass(conditions):
@@ -127,6 +128,7 @@ class DealFilter:
     excluded: tuple[str, ...] = ()
     max_price_cents: int | None = None
     positive_variants: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    allow_unconfirmed_price: bool = False
 
     @property
     def is_flexible(self):
@@ -145,11 +147,19 @@ class DealFilter:
         return None
 
     def matches_prepared(self, text, price_cents):
-        return _conditions_pass(self._conditions(
-            text.has_text, price_cents,
+        return self.matches_terms(text) and self.check_price(price_cents) is not False
+
+    def matches_terms(self, text, *, check_negatives=True):
+        return _conditions_pass(self._terms(
+            text.has_text,
             lambda term: self._find_positive(term, text.precise, text.variants) is not None,
-            lambda term: f" {term} " in text.precise,
+            lambda term: check_negatives and f" {term} " in text.precise,
         ))
+
+    def check_price(self, cents):
+        if self.max_price_cents is None or (cents is None and self.allow_unconfirmed_price):
+            return None
+        return cents is not None and cents <= self.max_price_cents
 
     def evaluate(self, text, price_cents):
         """Explain the same predicates used by the worker."""
@@ -175,16 +185,15 @@ class DealFilter:
                     break
         negatives = frozenset(term for term in self.excluded if f" {term} " in precise)
         return MatchEvaluation(
-            *self._conditions(bool(precise.strip()), price_cents, found.__contains__, negatives.__contains__),
-            positive_matches=found, negative_matches=negatives,
+            *self._terms(bool(precise.strip()), found.__contains__, negatives.__contains__),
+            self.check_price(price_cents), positive_matches=found, negative_matches=negatives,
         )
 
-    def _conditions(self, has_text, price_cents, positive, negative):
+    def _terms(self, has_text, positive, negative):
         yield has_text
         yield all(map(positive, self.required)) if self.required else None
         yield any(map(positive, self.alternatives)) if self.alternatives else None
         yield not any(map(negative, self.excluded)) if self.excluded else None
-        yield None if self.max_price_cents is None else price_cents is not None and price_cents <= self.max_price_cents
 
 
 def parse_terms(value):

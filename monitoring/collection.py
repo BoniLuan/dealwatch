@@ -2,6 +2,7 @@ import asyncio
 import logging
 import re
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db import transaction
@@ -12,7 +13,9 @@ from telethon.tl.types import Channel
 
 from alerts.models import Alert
 
-from .filters import extract_price, prepare_match_text
+from .filters import extract_price
+from .matching import OfferMatches
+from .prices import PriceDecision
 from .models import AlertMatch, CollectedPublication, Delivery, TelegramLink, TelegramSource, WorkerState
 from .worker import POLL_SECONDS, RECOVERY_WINDOW, OperatorError
 
@@ -57,6 +60,12 @@ def pin_peer(source, actual_peer):
     return current
 
 
+@dataclass(frozen=True, slots=True)
+class PricedMatch:
+    alert: Alert
+    price: PriceDecision
+
+
 def prepare_page(messages):
     alerts = Alert.objects.filter(is_active=True, owner__is_active=True).order_by("pk")
     compiled = [(alert, alert.to_filter()) for alert in alerts]
@@ -64,12 +73,13 @@ def prepare_page(messages):
     prepared = []
     for message in messages:
         text = getattr(message, "message", None) or ""
-        prepared_text = prepare_match_text(text, flexible=flexible)
-        price = extract_price(text) if prepared_text.has_text else None
+        offers = OfferMatches.prepare(text, flexible=flexible) if compiled else None
+        price = extract_price(text) if text else None
         matches = defaultdict(list)
         for alert, rule in compiled:
-            if rule.matches_prepared(prepared_text, price):
-                matches[alert.owner_id].append(alert)
+            decision = offers.match(rule)
+            if decision is not None:
+                matches[alert.owner_id].append(PricedMatch(alert, decision))
         prepared.append((message, price, matches))
     return prepared
 
@@ -105,7 +115,7 @@ def persist_page(source, prepared, username, cursor, started, more, gap=False):
             user_id__in=owners, user__is_active=True, chat_id__isnull=False, linked_at__isnull=False,
         )
     }
-    alert_ids = {alert.pk for _, matches in records for alerts in matches.values() for alert in alerts}
+    alert_ids = {match.alert.pk for _, matches in records for group in matches.values() for match in group}
     current_alerts = dict(Alert.objects.filter(pk__in=alert_ids, is_active=True)
                           .values_list("pk", "updated_at"))
     deliveries = []
@@ -113,7 +123,7 @@ def persist_page(source, prepared, username, cursor, started, more, gap=False):
         for owner, matched_alerts in matches.items():
             link = links.get(owner)
             matched_alerts = [
-                alert for alert in matched_alerts if current_alerts.get(alert.pk) == alert.updated_at
+                match for match in matched_alerts if current_alerts.get(match.alert.pk) == match.alert.updated_at
             ]
             if link and matched_alerts:
                 deliveries.append((Delivery(
@@ -122,8 +132,9 @@ def persist_page(source, prepared, username, cursor, started, more, gap=False):
                 ), matched_alerts))
     Delivery.objects.bulk_create([delivery for delivery, _ in deliveries])
     AlertMatch.objects.bulk_create([
-        AlertMatch(delivery=delivery, alert=alert, name=alert.name, alert_updated_at=alert.updated_at)
-        for delivery, matched_alerts in deliveries for alert in matched_alerts
+        AlertMatch(delivery=delivery, alert=match.alert, name=match.alert.name,
+                   alert_updated_at=match.alert.updated_at, price_decision=match.price.snapshot())
+        for delivery, matched_alerts in deliveries for match in matched_alerts
     ])
     fields = {
         "cursor": cursor, "last_success_at": now, "retry_at": None, "public_username": username,

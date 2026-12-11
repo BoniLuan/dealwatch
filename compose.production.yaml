@@ -54,6 +54,7 @@ services:
     stop_grace_period: 45s
     environment:
       DJANGO_SETTINGS_MODULE: config.settings
+      DEALWATCH_PUBLIC_URL: "${DEALWATCH_PUBLIC_URL:-https://dealwatch.example.test/}"
       DEALWATCH_BOT_USERNAME: "${DEALWATCH_BOT_USERNAME:-DealWatchExampleBot}"
     entrypoint: ["/bin/sh", "-ec", "umask 077; set -a; . /app/.local/telegram/worker.env; exec \"$@\"", "dealwatch-worker"]
     command: ["python", "manage.py", "telegram_worker"]

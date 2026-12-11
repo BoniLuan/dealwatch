@@ -6,6 +6,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from .models import Publication
+from .notifications import TelegramMessage
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -52,10 +53,16 @@ class TelegramBot:
         return None, {}
 
     def send(self, chat_id, text):
-        code, body = self._request(
-            "sendMessage",
-            {"chat_id": chat_id, "text": text, "link_preview_options": {"is_disabled": True}},
-        )
+        payload = {"chat_id": chat_id, "link_preview_options": {"is_disabled": True}}
+        if isinstance(text, TelegramMessage):
+            payload.update(text=text.text, parse_mode="HTML")
+            if text.buttons:
+                payload["reply_markup"] = {
+                    "inline_keyboard": [[{"text": label, "url": url} for label, url in text.buttons]],
+                }
+        else:
+            payload["text"] = text
+        code, body = self._request("sendMessage", payload)
         if body is None:
             return DeliveryResult(Publication.Status.FAILED, not_sent=True)
         result = body.get("result")

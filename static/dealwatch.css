@@ -947,3 +947,8 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .delivery-selection input { width: 1.125rem; height: 1.125rem; accent-color: var(--primary); }
 .history-remove { min-height: 2.75rem; }
+
+.delivery-price { min-width: 0; max-width: 20rem; }
+.delivery-price + .delivery-price { margin-top: .55rem; padding-top: .55rem; border-top: 1px solid var(--line); }
+.price-details { list-style: none; margin: 0 0 .45rem; padding: 0; font-size: .84rem; color: var(--muted); }
+.price-details li + li { margin-top: .14rem; }

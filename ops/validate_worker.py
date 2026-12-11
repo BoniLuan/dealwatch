@@ -60,7 +60,7 @@ class TestBot:
         return [], 0, None
 
     def send(self, chat_id, text):
-        assert chat_id == 123 and "Publicação #2" in text
+        assert chat_id == 123 and "Publicação #2" in text.text
         print("synthetic attempt in flight", flush=True)
         finish = settings.DATA_DIR / "complete-synthetic-send"
         deadline = time.monotonic() + 18

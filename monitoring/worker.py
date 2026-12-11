@@ -8,8 +8,9 @@ from django.utils import timezone
 from telethon import errors
 from telethon.tl.types import Channel
 
-from .filters import extract_price, format_brl
+from .filters import extract_price
 from .models import ChannelProgress, Publication
+from .notifications import format_notification
 from .policy import POLL_SECONDS, RECOVERY_WINDOW, RETENTION
 
 logger = logging.getLogger(__name__)
@@ -107,19 +108,6 @@ def finalize_delivery(publication, result, now):
             send_after=now + timedelta(seconds=result.retry_after)
         )
 
-
-def format_notification(title, publication, original_url="", *, names=""):
-    title = " ".join((title or "Telegram").split())[:150]
-    lines = [f"DealWatch · Promoção divulgada por {title}",
-             f"Publicação #{publication.message_id}"]
-    if names:
-        lines.append(f"Alertas: {names}")
-    if publication.price_cents is not None:
-        lines.append(f"Preço divulgado: R$ {format_brl(publication.price_cents)}")
-    lines.append("Preço e disponibilidade não verificados pelo DealWatch.")
-    if original_url:
-        lines.append(original_url)
-    return "\n".join(lines)
 
 def notification_text(channel, publication, include_link):
     original_url = ""

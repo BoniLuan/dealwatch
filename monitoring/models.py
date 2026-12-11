@@ -4,6 +4,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from .filters import format_brl
+from .price_display import price_groups
 
 
 class ChannelProgress(models.Model):
@@ -145,6 +146,10 @@ class Delivery(models.Model):
     TERMINAL = (Status.SENT, Status.FAILED, Status.SUPPRESSED, Status.UNCERTAIN)
 
     @property
+    def price_groups(self):
+        return price_groups(self.matches.all(), self.publication.price_cents)
+
+    @property
     def can_hide(self):
         return self.status in self.TERMINAL
 
@@ -169,6 +174,7 @@ class AlertMatch(models.Model):
     alert = models.ForeignKey("alerts.Alert", null=True, on_delete=models.SET_NULL)
     name = models.CharField(max_length=120)
     alert_updated_at = models.DateTimeField()
+    price_decision = models.JSONField(null=True, blank=True, editable=False)
 
     class Meta:
         constraints = [

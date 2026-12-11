@@ -20,8 +20,16 @@
     {% if delivery.suppression_reason %}<p class="delivery-reason">{{ delivery.suppression_reason }}</p>{% endif %}
   </div>
   <div class="delivery-aside">
-    <span class="delivery-label">{% trans "Preço divulgado" %}</span>
-    <strong>{% if publication.price_cents != None %}R$ {{ publication.price_display }}{% else %}{% trans "Não identificado" %}{% endif %}</strong>
+    <span class="delivery-label">{% trans "Preço da oferta" %}</span>
+    {% with prices=delivery.price_groups %}
+      {% for price in prices %}
+        <div class="delivery-price">
+          {% if prices|length > 1 %}<p class="delivery-label">{{ price.names|join:", " }}</p>{% endif %}
+          <strong>{{ price.headline }}</strong>
+          {% include "monitoring/price_details.html" with price=price only %}
+        </div>
+      {% endfor %}
+    {% endwith %}
     {% if delivery.can_hide %}
       <a class="button button--ghost button--small history-remove" href="{% url 'monitoring:remove_history' %}?scope=selected&amp;delivery={{ delivery.pk }}" data-open-dialog="confirmation"
         aria-label="{% blocktrans with number=publication.message_id source=publication.source.name %}Remover publicação #{{ number }} de {{ source }}{% endblocktrans %}">

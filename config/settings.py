@@ -6,6 +6,7 @@ from django.core.management.utils import get_random_secret_key
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get("DEALWATCH_DATA_DIR") or BASE_DIR / ".local" / "data")
 TELEGRAM_DIR = BASE_DIR / ".local" / "telegram"
+DEALWATCH_PUBLIC_URL = os.environ.get("DEALWATCH_PUBLIC_URL", "https://dealwatch.example.test/")
 TELEGRAM_BOT_USERNAME = os.environ.get("DEALWATCH_BOT_USERNAME", "DealWatchExampleBot")
 
 SECRET_KEY = os.environ.get("DEALWATCH_SECRET_KEY") or get_random_secret_key()

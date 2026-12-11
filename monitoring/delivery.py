@@ -5,7 +5,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import CollectedPublication, Delivery, TelegramLink, WorkerState
-from .worker import RECOVERY_WINDOW, RETENTION, OperatorError, format_notification
+from .notifications import format_notification
+from .worker import RECOVERY_WINDOW, RETENTION, OperatorError
 
 Status = Delivery.Status
 SEND_SPACING = 1
@@ -55,8 +56,8 @@ def claim_next(now):
         linked_at=delivery.linked_at_match, chat_id__isnull=False,
     ).first()
     matches = list(delivery.matches.select_related("alert").order_by("pk"))
-    valid_names = [
-        match.name for match in matches
+    valid_matches = [
+        match for match in matches
         if match.alert and match.alert.owner_id == delivery.user_id and match.alert.is_active
         and match.alert.updated_at == match.alert_updated_at
     ]
@@ -66,16 +67,13 @@ def claim_next(now):
         reason = "source_disabled"
     elif not delivery.user.is_active or link is None:
         reason = "recipient_changed"
-    elif not valid_names:
+    elif not valid_matches:
         reason = "alerts_changed"
     else:
         delivery.status = Status.SENDING
         delivery.save(update_fields=["status", "updated_at"])
-        names = ", ".join(" ".join(name.split()) for name in valid_names)
-        if len(names) > 600:
-            names = names[:597] + "…"
         return delivery.pk, link.chat_id, format_notification(
-            source.name, publication, publication.original_url, names=names
+            source.name, publication, publication.original_url, matches=valid_matches,
         )
     delivery.status = Status.SUPPRESSED
     delivery.reason = reason

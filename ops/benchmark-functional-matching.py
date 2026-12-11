@@ -20,7 +20,7 @@ if get_user_model().objects.exists():
 owner = get_user_model().objects.create_user("synthetic-benchmark")
 exact = "Ecomaster ar-condicionado com Wi-Fi, 220V, 12000 BTUs e SSD 1TB por R$ 999."
 variant = "Eco Master ar condicionado com WiFi, 220 V, 12 mil BTU e SSD 1 TB por R$ 999."
-print("alerts,mode,characters_per_message,page_ms,matched_alerts")
+print("alerts,mode,scenario,characters_per_message,page_ms,matched_alerts")
 for count in (20, 100, 500):
     for mode in ("precise", "flexible"):
         Alert.objects.filter(owner=owner).delete()
@@ -32,13 +32,21 @@ for count in (20, 100, 500):
             )
             for i in range(count)
         ])
-        for padding in ("", " Condição informada pela fonte." * 122):
-            messages = [SimpleNamespace(message=(exact if index % 2 else variant) + padding) for index in range(100)]
+        for scenario, padding, suffix in (
+            ("short", "", ""),
+            ("long", " Condição informada pela fonte." * 122, ""),
+            ("multi", "", " no Pix ou 10x de R$ 110 sem juros\n"
+             "Celular OLED por R$ 599 no cartão com R$ 40 de cashback"),
+        ):
+            messages = [
+                SimpleNamespace(message=((exact if index % 2 else variant).rstrip(".") + suffix + padding))
+                for index in range(100)
+            ]
             elapsed = []
             for _ in range(3):
                 start = perf_counter()
                 page = prepare_page(messages)
                 elapsed.append((perf_counter() - start) * 1000)
             matched = sum(len(items) for _, _, matches in page for items in matches.values())
-            print(f"{count},{mode},{len(messages[0].message)},{median(elapsed):.1f},{matched}", flush=True)
+            print(f"{count},{mode},{scenario},{len(messages[0].message)},{median(elapsed):.1f},{matched}", flush=True)
 print(f"Peak process RSS: {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:.1f} MiB")

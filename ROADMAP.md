@@ -16,8 +16,8 @@ The MVP was completed on 2026-12-10 with the production validation documented in
 
 ## 0.3.0 functional evolution
 
-- Approved, scheduled separately: select the lowest identifiable purchase total tied to the matched product. Compute installment totals in integer centavos. Display freight separately and avoid automatic deductions from cashback or coupons. Offer a per-alert opt-in to accept unknown or ambiguous prices with a cap, disabled initially. Payment-method preferences are deferred.
-- Approved, scheduled separately: Telegram HTML with inline buttons. The authorized lab image pilot uses one image per eligible publication, separate permissions for storage, web display and bot redistribution, one acquisition at a time, a five-second acquisition timeout, 2 MiB input, four megapixels decoded, JPEG up to 640 pixels and 128 KiB output, and a 256 MiB initial quota. Keep the media wait before notification short and bounded without blocking collection. Fall back to text only when delivery is known not to have occurred. Never create a second notification when media arrives later.
+- Implemented for review: select the lowest identifiable purchase total tied to the matched product. Compute installment totals in integer centavos. Display freight separately and avoid automatic deductions from cashback or coupons. Offer a per-alert opt-in to accept unknown or ambiguous prices with a cap, disabled initially. Payment-method preferences are deferred.
+- Approved, scheduled separately: the authorized lab image pilot uses one image per eligible publication, separate permissions for storage, web display and bot redistribution, one acquisition at a time, a five-second acquisition timeout, 2 MiB input, four megapixels decoded, JPEG up to 640 pixels and 128 KiB output, and a 256 MiB initial quota. Keep the media wait before notification short and bounded without blocking collection. Fall back to text only when delivery is known not to have occurred. Never create a second notification when media arrives later.
 
 ## Operational follow-ups
 

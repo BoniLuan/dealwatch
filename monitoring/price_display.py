@@ -43,7 +43,7 @@ def _option_details(option):
     return details
 
 
-def present_price(snapshot, legacy_cents=None):
+def present_price(snapshot, legacy_cents=None, *, telegram=False):
     if not snapshot or snapshot.get("version") != 1:
         return {
             "headline": money(legacy_cents) if legacy_cents is not None else "Não identificado",
@@ -53,7 +53,14 @@ def present_price(snapshot, legacy_cents=None):
     selected = snapshot.get("selected")
     details = _option_details(selected) if selected else []
     for option in snapshot.get("alternatives", ()):
-        details.append("Alternativa: " + " · ".join([money(option["cents"]), *_option_details(option)]))
+        labels = _option_details(option)
+        if telegram and option.get("quantity"):
+            details.append(labels[-1])
+            total_tag = "Total calculado" if option.get("origin") == "calculated" else "Total divulgado"
+            details.append(f'{total_tag}: {money(option["cents"])}')
+            details.extend(label for label in labels[1:-1] if label != "Total calculado pelo DealWatch")
+        else:
+            details.append("Alternativa: " + " · ".join([money(option["cents"]), *labels]))
     for key, label, suffix in (
         ("previous", "Preço anterior", ""),
         ("freight", "Frete", " à parte"),
@@ -72,16 +79,16 @@ def present_price(snapshot, legacy_cents=None):
     return {"headline": headline, "details": details, "reason": REASONS.get(snapshot.get("reason"), ""), "state": state}
 
 
-def price_groups(matches, legacy_cents):
+def price_groups(matches, legacy_cents, *, telegram=False):
     """Display a common price once, or distinguish the associated alert names."""
     groups = {}
     names = defaultdict(list)
     for match in matches:
         key = json.dumps(match.price_decision, sort_keys=True)
         if key not in groups:
-            groups[key] = present_price(match.price_decision, legacy_cents)
+            groups[key] = present_price(match.price_decision, legacy_cents, telegram=telegram)
         if match.name not in names[key]:
             names[key].append(match.name)
     if not groups:
-        return [present_price(None, legacy_cents) | {"names": []}]
+        return [present_price(None, legacy_cents, telegram=telegram) | {"names": []}]
     return [price | {"names": names[key]} for key, price in groups.items()]

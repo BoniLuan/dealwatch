@@ -15,6 +15,7 @@ from alerts.models import Alert
 
 from .filters import extract_price
 from .matching import OfferMatches
+from .media_jobs import enqueue, observe_protection
 from .prices import PriceDecision
 from .models import AlertMatch, CollectedPublication, Delivery, TelegramLink, TelegramSource, WorkerState
 from .worker import POLL_SECONDS, RECOVERY_WINDOW, OperatorError
@@ -27,7 +28,7 @@ SOURCE_RETRY = timedelta(seconds=60)
 def source_failed(pk, error, now):
     TelegramSource.objects.filter(pk=pk).update(
         last_failure_at=now, last_failure=error, retry_at=now + SOURCE_RETRY,
-        public_username="",
+        public_username="", media_unprotected=None,
     )
 
 
@@ -136,6 +137,10 @@ def persist_page(source, prepared, username, cursor, started, more, gap=False):
                    alert_updated_at=match.alert.updated_at, price_decision=match.price.snapshot())
         for delivery, matched_alerts in deliveries for match in matched_alerts
     ])
+    if deliveries and current.can_store_media and current.media_unprotected is True:
+        messages = {message.id: message for message, _, _ in prepared}
+        enqueue(current, {delivery.publication_id: messages[delivery.publication.message_id]
+                          for delivery, _ in deliveries}, now)
     fields = {
         "cursor": cursor, "last_success_at": now, "retry_at": None, "public_username": username,
     }
@@ -172,6 +177,7 @@ async def collect_source(client, source, db):
     source = await db(pin_peer, source, utils.get_peer_id(entity))
     if source is None:
         return
+    await db(observe_protection, source, entity.noforwards)
     username = entity.username or ""
     if entity.noforwards or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{3,31}", username):
         username = ""

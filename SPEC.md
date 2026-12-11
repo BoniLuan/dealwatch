@@ -43,6 +43,8 @@ New alerts use flexible matching; existing alerts retain precise matching and te
 
 The integrated worker evaluates monetary candidates in their product block and compares the lowest identifiable purchase total against the cap. Freight, coupons and cashback are separate conditions. Alerts may opt in to unknown or ambiguous prices with a cap. The option defaults off and those matches are labeled as unverified. The tester applies the same strategy. Telegram text uses escaped HTML and inline buttons, subject to the existing publication-link authorization.
 
+The private photo pilot allows one explicitly attached, unprotected photograph on an eligible matched publication. Storage consent and independent display and redistribution consents default off. An eligible image can appear in the recipient's authenticated history and in the existing Telegram delivery. A later image can enrich history while the original delivery remains unchanged. Text, placeholders and existing retention remain available when photos are absent or disabled.
+
 ## Candidate sources
 
 ## Example alert configuration

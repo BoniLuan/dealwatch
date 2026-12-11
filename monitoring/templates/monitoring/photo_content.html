@@ -1,0 +1,11 @@
+{% load i18n static %}
+<section class="photo-content" data-dialog-content aria-labelledby="interaction-title">
+  <header class="page-heading">
+    <h1 id="interaction-title" tabindex="-1">{% blocktrans with number=delivery.publication.message_id %}Foto da publicação #{{ number }}{% endblocktrans %}</h1>
+  </header>
+  <img src="{% url 'monitoring:history_photo' delivery.pk %}" alt="{% trans 'Foto anexada à publicação' %}"
+       width="640" height="480" data-private-photo data-placeholder="{% static 'discovery/history-placeholder.svg' %}">
+  <div class="form-actions">
+    <a class="button button--outline" href="{% url 'monitoring:history' %}" data-close-dialog data-dialog-initial>{% trans "Voltar ao histórico" %}</a>
+  </div>
+</section>

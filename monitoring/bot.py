@@ -1,6 +1,7 @@
 import json
 from dataclasses import dataclass
 from http.client import HTTPException
+from secrets import token_hex
 from socket import gaierror
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -21,6 +22,7 @@ class DeliveryResult:
     error_code: int | None = None
     retry_after: int = 0
     not_sent: bool = False
+    media_rejected: bool = False
 
 
 class TelegramBot:
@@ -28,11 +30,29 @@ class TelegramBot:
         self.token = token
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
 
-    def _request(self, method, payload):
+    def _request(self, method, payload, *, photo=None):
+        if photo is None:
+            data = json.dumps(payload).encode()
+            content_type = "application/json"
+        else:
+            boundary = token_hex(24)
+            parts = []
+            for key, value in payload.items():
+                if isinstance(value, dict):
+                    value = json.dumps(value)
+                parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
+            parts.extend([
+                (f'--{boundary}\r\nContent-Disposition: form-data; name="photo"; filename="offer.jpg"\r\n'
+                 'Content-Type: image/jpeg\r\n\r\n').encode(),
+                photo,
+                f"\r\n--{boundary}--\r\n".encode(),
+            ])
+            data = b"".join(parts)
+            content_type = f"multipart/form-data; boundary={boundary}"
         request = Request(
             f"https://api.telegram.org/bot{self.token}/{method}",
-            data=json.dumps(payload).encode(),
-            headers={"Content-Type": "application/json"},
+            data=data,
+            headers={"Content-Type": content_type},
             method="POST",
         )
         try:
@@ -52,17 +72,28 @@ class TelegramBot:
             pass
         return None, {}
 
+    @staticmethod
+    def _html(chat_id, message):
+        payload = {"chat_id": chat_id, "parse_mode": "HTML"}
+        if message.buttons:
+            payload["reply_markup"] = {
+                "inline_keyboard": [[{"text": label, "url": url} for label, url in message.buttons]],
+            }
+        return payload
+
     def send(self, chat_id, text):
-        payload = {"chat_id": chat_id, "link_preview_options": {"is_disabled": True}}
-        if isinstance(text, TelegramMessage):
-            payload.update(text=text.text, parse_mode="HTML")
-            if text.buttons:
-                payload["reply_markup"] = {
-                    "inline_keyboard": [[{"text": label, "url": url} for label, url in text.buttons]],
-                }
-        else:
-            payload["text"] = text
-        code, body = self._request("sendMessage", payload)
+        payload = self._html(chat_id, text) if isinstance(text, TelegramMessage) else {"chat_id": chat_id}
+        payload.update(text=text.text if isinstance(text, TelegramMessage) else text,
+                       link_preview_options={"is_disabled": True})
+        return self._delivery_result(*self._request("sendMessage", payload))
+
+    def send_photo(self, chat_id, message, photo):
+        payload = self._html(chat_id, message)
+        payload["caption"] = message.caption
+        return self._delivery_result(*self._request("sendPhoto", payload, photo=photo), photo=True)
+
+    @staticmethod
+    def _delivery_result(code, body, *, photo=False):
         if body is None:
             return DeliveryResult(Publication.Status.FAILED, not_sent=True)
         result = body.get("result")
@@ -83,7 +114,11 @@ class TelegramBot:
             if code == 429:
                 retry_after = delay if type(delay) is int and 0 < delay <= 2**31 - 1 else 60
             return DeliveryResult(
-                Publication.Status.FAILED, error_code=code, retry_after=retry_after
+                Publication.Status.FAILED, error_code=code, retry_after=retry_after,
+                media_rejected=photo and code == 400 and body.get("description") in (
+                    "Bad Request: PHOTO_INVALID_DIMENSIONS", "Bad Request: IMAGE_PROCESS_FAILED",
+                    "Bad Request: PHOTO_EXT_INVALID", "Bad Request: image_process_failed",
+                ),
             )
         return DeliveryResult(Publication.Status.UNCERTAIN, error_code=code)
 

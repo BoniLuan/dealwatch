@@ -6,6 +6,8 @@ from django.core.management.utils import get_random_secret_key
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get("DEALWATCH_DATA_DIR") or BASE_DIR / ".local" / "data")
 TELEGRAM_DIR = BASE_DIR / ".local" / "telegram"
+PRIVATE_MEDIA_DIR = Path(os.environ.get("DEALWATCH_MEDIA_DIR") or BASE_DIR / ".local" / "media")
+PRIVATE_MEDIA_QUOTA = int(os.environ.get("DEALWATCH_MEDIA_QUOTA_MIB", "256")) * 1024 * 1024
 DEALWATCH_PUBLIC_URL = os.environ.get("DEALWATCH_PUBLIC_URL", "https://dealwatch.example.test/")
 TELEGRAM_BOT_USERNAME = os.environ.get("DEALWATCH_BOT_USERNAME", "DealWatchExampleBot")
 

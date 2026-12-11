@@ -81,7 +81,7 @@ class HistoryView(LoginRequiredMixin, ListView):
             return self.history.none()
 
         results = filter_history(self.history, self.filters.cleaned_data, self.now)
-        return results.select_related("publication__source").prefetch_related("matches").order_by(
+        return results.select_related("publication__source", "publication__photo").prefetch_related("matches").order_by(
             "-publication__published_at", "-pk",
         )
 

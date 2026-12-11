@@ -1,5 +1,7 @@
 import io
 import json
+from email.parser import BytesParser
+from email.policy import default
 from http.client import IncompleteRead
 from unittest.mock import MagicMock
 from urllib.error import HTTPError, URLError
@@ -9,6 +11,7 @@ from django.test import SimpleTestCase
 
 from monitoring.bot import TelegramBot
 from monitoring.models import Publication
+from monitoring.notifications import TelegramMessage
 
 Status = Publication.Status
 
@@ -74,3 +77,43 @@ class BotTests(SimpleTestCase):
         self.assertEqual(json.loads(args[0].data)["offset"], 19)
         self.assertEqual(json.loads(args[0].data)["timeout"], 20)
         self.assertEqual(kwargs["timeout"], 30)
+
+    def test_photo_upload_is_multipart_with_html_and_inline_buttons(self):
+        self.set_reply(200, {"ok": True, "result": {"message_id": 31}})
+        message = TelegramMessage("Text", (("Ver publicação", "https://t.me/fixture/1"),), "<b>Preço</b>")
+        binary = b"\xff\xd8JPEG"
+        self.assertEqual(self.bot.send_photo(42, message, binary).message_id, 31)
+        request = self.bot.opener.open.call_args.args[0]
+        self.assertTrue(request.full_url.endswith("/sendPhoto"))
+        mime_header = ("Content-Type: " + request.get_header("Content-type") + "\r\n\r\n").encode()
+        mime = BytesParser(policy=default).parsebytes(mime_header + request.data)
+        parts = {part.get_param("name", header="content-disposition"): part for part in mime.iter_parts()}
+        self.assertEqual(parts["photo"].get_payload(decode=True), binary)
+        self.assertEqual(parts["photo"].get_content_type(), "image/jpeg")
+        self.assertEqual(parts["chat_id"].get_payload(decode=True), b"42")
+        self.assertEqual(parts["caption"].get_payload(decode=True), "<b>Preço</b>".encode())
+        self.assertEqual(parts["parse_mode"].get_payload(decode=True), b"HTML")
+        self.assertEqual(json.loads(parts["reply_markup"].get_payload(decode=True)), {
+            "inline_keyboard": [[{"text": "Ver publicação", "url": "https://t.me/fixture/1"}]],
+        })
+
+    def test_only_verified_media_specific_rejection_allows_text_fallback(self):
+        message = TelegramMessage("Text", (), "<b>Preço</b>")
+        for code, body, expected, fallback in (
+            (400, {"ok": False, "error_code": 400, "description": "Bad Request: IMAGE_PROCESS_FAILED"},
+             Status.FAILED, True),
+            (400, {"ok": False, "error_code": 400, "description": "Bad Request: chat not found"},
+             Status.FAILED, False),
+            (400, {"ok": False, "error_code": 403, "description": "Bad Request: IMAGE_PROCESS_FAILED"},
+             Status.UNCERTAIN, False),
+            (200, {"ok": True, "result": {}}, Status.UNCERTAIN, False),
+            (408, {"ok": False, "error_code": 408}, Status.UNCERTAIN, False),
+        ):
+            with self.subTest(code=code, body=body):
+                self.set_reply(code, body)
+                result = self.bot.send_photo(42, message, b"synthetic")
+                self.assertEqual((result.status, result.media_rejected), (expected, fallback))
+        self.bot.opener.open.side_effect = TimeoutError()
+        result = self.bot.send_photo(42, message, b"synthetic")
+        self.assertEqual(result.status, Status.UNCERTAIN)
+        self.assertFalse(result.media_rejected)

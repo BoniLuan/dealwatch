@@ -55,10 +55,10 @@ function enhanceDialog(dialog) {
       const loading = document.createElement("h2");
       loading.id = "interaction-title";
       loading.tabIndex = -1;
-      loading.textContent = kind === "editor" ? "Alerta" : "Confirmação";
+      loading.textContent = { editor: "Alerta", image: "Foto da publicação" }[kind] ?? "Confirmação";
       body.replaceChildren(loading);
       dialog.dataset.kind = kind;
-      dialog.setAttribute("aria-label", kind === "editor" ? "Alerta" : "Confirmação");
+      dialog.setAttribute("aria-label", loading.textContent);
       dialog.showModal();
       syncViewport();
       loading.focus();
@@ -346,3 +346,11 @@ function bindPageSelection(root) {
 }
 
 bindPageSelection(document);
+
+document.addEventListener("error", event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.matches("[data-private-photo]")) return;
+  image.removeAttribute("data-private-photo");
+  image.src = image.dataset.placeholder;
+  image.alt = "";
+}, true);

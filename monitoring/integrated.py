@@ -8,6 +8,7 @@ from django.utils import timezone
 from .collection import collect_forever, worker_failure
 from .delivery import maintain, send_forever, start_worker
 from .linking import apply_updates, current_offset
+from .media_jobs import media_forever
 from .worker import POLL_SECONDS
 
 

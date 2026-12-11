@@ -6,7 +6,16 @@
     {% blocktrans with number=publication.message_id source=publication.source.name %}Selecionar publicação #{{ number }} de {{ source }}{% endblocktrans %}
   </label>
   <div class="history-thumbnail">
-    <img src="{% static 'discovery/history-placeholder.svg' %}" alt="" width="128" height="96" loading="lazy" decoding="async">
+    {% if delivery.has_history_photo %}
+      <a href="{% url 'monitoring:enlarge_photo' delivery.pk %}" data-open-dialog="image"
+         aria-label="{% blocktrans with number=publication.message_id %}Ampliar foto da publicação #{{ number }}{% endblocktrans %}">
+        <img src="{% url 'monitoring:history_photo' delivery.pk %}" alt="{% trans 'Foto anexada à publicação' %}"
+             width="128" height="96" loading="lazy" decoding="async" data-private-photo
+             data-placeholder="{% static 'discovery/history-placeholder.svg' %}">
+      </a>
+    {% else %}
+      <img src="{% static 'discovery/history-placeholder.svg' %}" alt="" width="128" height="96" loading="lazy" decoding="async">
+    {% endif %}
   </div>
   <div class="delivery-main">
     <p class="delivery-source">{{ publication.source.name }} <span aria-hidden="true">·</span> {% trans "Publicação" %} #{{ publication.message_id }}</p>

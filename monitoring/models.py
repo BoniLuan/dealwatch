@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -61,6 +62,11 @@ class TelegramSource(models.Model):
     is_active = models.BooleanField(_("Ativa"), default=True)
     is_authorized = models.BooleanField(_("Coleta autorizada"), default=False)
     allow_public_links = models.BooleanField(_("Permite links públicos"), default=False)
+    media_storage = models.BooleanField(_("Permitir aquisição e armazenamento de fotos"), default=False, db_default=False)
+    media_history = models.BooleanField(_("Exibir fotos no histórico"), default=False, db_default=False)
+    media_telegram = models.BooleanField(_("Enviar fotos pelo bot"), default=False, db_default=False)
+    media_revision = models.PositiveIntegerField(default=0, db_default=0, editable=False)
+    media_unprotected = models.BooleanField(null=True, editable=False)
     peer_id = models.BigIntegerField(unique=True, null=True, editable=False)
     cursor = models.PositiveBigIntegerField(null=True, editable=False)
     covered_until = models.DateTimeField(null=True, editable=False)
@@ -77,7 +83,14 @@ class TelegramSource(models.Model):
         verbose_name = _("fonte do Telegram")
         verbose_name_plural = _("fontes do Telegram")
 
+    @property
+    def can_store_media(self):
+        return self.is_active and self.is_authorized and self.media_storage
+
     def clean(self):
+        super().clean()
+        if not self.media_storage and (self.media_history or self.media_telegram):
+            raise ValidationError(_("Autorize o armazenamento antes de permitir a exibição ou o envio de fotos."))
         if self.identifier:
             self.identifier = self.identifier.lower()
 
@@ -122,6 +135,37 @@ class CollectedPublication(models.Model):
         return ""
 
 
+class PublicationPhoto(models.Model):
+    class State(models.TextChoices):
+        QUEUED = "queued"
+        FETCHING = "fetching"
+        READY = "ready"
+        FAILED = "failed"
+        REVOKED = "revoked"
+
+    publication = models.OneToOneField(CollectedPublication, on_delete=models.CASCADE, related_name="photo")
+    source_revision = models.PositiveIntegerField()
+    state = models.CharField(max_length=10, choices=State, default=State.QUEUED)
+    key = models.CharField(max_length=32, unique=True)
+    byte_size = models.PositiveIntegerField(null=True)
+    width = models.PositiveSmallIntegerField(null=True)
+    height = models.PositiveSmallIntegerField(null=True)
+    digest = models.CharField(max_length=64, blank=True)
+    reason = models.CharField(max_length=24, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    queued_at = models.DateTimeField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["state", "queued_at", "id"])]
+
+    def allowed(self, source, permission):
+        return (
+            source.can_store_media and source.media_unprotected is True
+            and self.source_revision == source.media_revision and getattr(source, permission)
+        )
+
+
 class Delivery(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", _("Pendente")
@@ -148,6 +192,15 @@ class Delivery(models.Model):
     @property
     def price_groups(self):
         return price_groups(self.matches.all(), self.publication.price_cents)
+
+    @property
+    def has_history_photo(self):
+        photo = getattr(self.publication, "photo", None)
+        return (
+            photo is not None and photo.state == PublicationPhoto.State.READY
+            and photo.allowed(self.publication.source, "media_history")
+            and self.status != self.Status.SUPPRESSED
+        )
 
     @property
     def can_hide(self):

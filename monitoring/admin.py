@@ -21,6 +21,10 @@ class TelegramSourceAdmin(admin.ModelAdmin):
     readonly_fields = SOURCE_HEALTH
     fieldsets = (
         (None, {"fields": ("name", "identifier", "is_active", "is_authorized", "allow_public_links")}),
+        (_("Fotos da publicação"), {
+            "fields": ("media_storage", "media_history", "media_telegram"),
+            "description": _("Ative somente os usos de mídia expressamente autorizados para esta fonte."),
+        }),
         (_("Coleta"), {"fields": SOURCE_HEALTH}),
     )
 
@@ -36,7 +40,11 @@ class TelegramSourceAdmin(admin.ModelAdmin):
             return
 
         before = TelegramSource.objects.get(pk=obj.pk)
-        fields = ["name", "is_active", "is_authorized", "allow_public_links"]
+        fields = ["name", "is_active", "is_authorized", "allow_public_links",
+                  "media_storage", "media_history", "media_telegram"]
+        if before.can_store_media and not obj.can_store_media:
+            obj.media_revision = before.media_revision + 1
+            fields.append("media_revision")
         if before.peer_id is None:
             fields.append("identifier")
         was_enabled = before.is_active and before.is_authorized

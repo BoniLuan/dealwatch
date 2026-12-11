@@ -107,3 +107,5 @@ Prepare `.local/data` for the Compose bind mount. Prepare the private Telegram c
 Explicitly targeting `worker` with `docker compose run` activates its profile for that invocation. The `dealwatch-dev` project uses its own network and has no host port mappings. To stop its services, use `docker compose --profile telegram stop`.
 
 ## 0.3.0 functional preview
+
+ The pilot uses synthetic media and is pending an authorized live review.

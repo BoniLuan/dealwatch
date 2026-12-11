@@ -19,6 +19,7 @@ PUBLICATION_URL = re.compile(r"https://t\.me/[A-Za-z][A-Za-z0-9_]{3,31}/[0-9]+\Z
 class TelegramMessage:
     text: str
     buttons: tuple[tuple[str, str], ...]
+    caption: str | None = None
 
 
 def _length(text):
@@ -58,15 +59,16 @@ def format_notification(source, publication, original_url="", *, matches=(), cap
     limit = CAPTION_LIMIT if caption else MESSAGE_LIMIT
     lead = "<b>DealWatch · Oportunidade encontrada</b>"
     footer = (
-        f'Fonte: {_escaped(source or "Telegram", 145)} · Publicação #{publication.message_id}\n'
+        f'\nFonte: {_escaped(source or "Telegram", 145)} · Publicação #{publication.message_id}\n'
         "Preço e disponibilidade divulgados pela fonte e não verificados pelo DealWatch."
     )
     matches = tuple(matches)
-    groups = price_groups(matches, publication.price_cents)
+    groups = price_groups(matches, publication.price_cents, telegram=True)
     all_names = tuple(dict.fromkeys(item.name for item in matches))
-    lines = [lead]
+    lines = [lead, ""]
     if all_names:
-        lines.append(f'Alertas: {_escaped(", ".join(all_names), 180 if caption else 600)}')
+        label = "Alerta" if len(all_names) == 1 else "Alertas"
+        lines.extend((f'{label}: {_escaped(", ".join(all_names), 180 if caption else 600)}', ""))
     multiple = len(groups) > 1
     shown = 0
     for group in groups[:3]:

@@ -1,0 +1,21 @@
+# Optional pilot overlay. Provision a private directory before enabling it.
+x-media: &media
+  type: bind
+  source: "${DEALWATCH_MEDIA_STORAGE:?Set a private DealWatch media directory}"
+  target: /app/.local/media
+  bind:
+    create_host_path: false
+
+services:
+  web:
+    environment:
+      DEALWATCH_MEDIA_DIR: /app/.local/media
+    volumes:
+      - <<: *media
+        read_only: true
+  worker:
+    environment:
+      DEALWATCH_MEDIA_DIR: /app/.local/media
+      DEALWATCH_MEDIA_QUOTA_MIB: "${DEALWATCH_MEDIA_QUOTA_MIB:-256}"
+    volumes:
+      - <<: *media

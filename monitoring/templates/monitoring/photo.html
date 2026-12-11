@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Foto da publicação" %} | DealWatch{% endblock %}
+{% block workspace %}
+  <div class="shell workspace workspace--narrow">
+    {% include "monitoring/photo_content.html" %}
+  </div>
+{% endblock %}

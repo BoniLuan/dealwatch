@@ -110,6 +110,16 @@ function enhanceDialog(dialog) {
     load(url, link.dataset.openDialog);
   });
 
+  document.addEventListener("submit", event => {
+    const form = event.target;
+    if (!form.matches("[data-history-selection]") || event.defaultPrevented) return;
+    event.preventDefault();
+    const url = new URL(form.action);
+    url.search = new URLSearchParams(new FormData(form));
+    opener = event.submitter;
+    load(url, "confirmation");
+  });
+
   dialog.addEventListener("click", event => {
     if (!event.target.closest("[data-close-dialog]")) return;
     event.preventDefault();
@@ -218,6 +228,7 @@ function enhanceHistory(form) {
       if (request.signal.aborted) return;
       const paging = results.querySelector("[data-history-pages]")?.contains(document.activeElement);
       results.replaceChildren(fragment);
+      bindPageSelection(fragment);
       if (navigate && url.href !== location.href) history.pushState(null, "", url);
       syncClear();
       status.textContent = "";
@@ -317,3 +328,21 @@ for (const dismiss of document.querySelectorAll("[data-message-dismiss]")) {
     message.remove();
   });
 }
+
+function bindPageSelection(root) {
+  const selectPage = root.querySelector("[data-select-page]");
+  if (!selectPage) return;
+  selectPage.hidden = false;
+  selectPage.addEventListener("click", () => {
+    const checks = [...selectPage.form.querySelectorAll('input[name="delivery"]')];
+    const select = checks.some(input => !input.checked);
+    for (const input of checks) input.checked = select;
+    selectPage.textContent = select ? "Desmarcar página atual" : "Selecionar página atual";
+  });
+  selectPage.form.addEventListener("change", () => {
+    const unchecked = selectPage.form.querySelector('input[name="delivery"]:not(:checked)');
+    selectPage.textContent = unchecked ? "Selecionar página atual" : "Desmarcar página atual";
+  });
+}
+
+bindPageSelection(document);

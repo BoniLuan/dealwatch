@@ -35,6 +35,12 @@ The public page demonstrates the existing alert workflow with illustrative value
 
 From the alert editor, a signed-in user can evaluate unsaved terms and the optional maximum price against a sample publication. The result explains the actual matcher conditions and price extraction. The test never creates an alert, publication or delivery and never sends the input to Telegram. It requires JavaScript, authentication, CSRF and ownership when the editor refers to an existing alert.
 
+## 0.3.0 functional worktree
+
+History removal hides the owner's terminal deliveries from the list, search and filter options. A single row, current-page selection, all filtered results and all retained history are supported. Pending and sending deliveries stay visible and continue through the worker. The seven-day sent count, shared publications, delivery state, matched-alert records and 90-day expiry are preserved.
+
+New alerts use flexible matching; existing alerts retain precise matching and templates retain their source mode. Flexible mode expands approved spellings, separators and known quantities for required and alternative terms. Negatives retain precise comparison. The tester runs the same rule predicates and explains recognized variants before saving.
+
 ## Candidate sources
 
 ## Example alert configuration

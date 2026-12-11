@@ -148,6 +148,7 @@ function enhanceTester(form, prepareRules) {
     status.textContent = "As informações mudaram. Execute o teste novamente.";
   }
 
+  form.elements.namedItem("match_mode").addEventListener("change", invalidate);
   sample.addEventListener("input", () => {
     sample.removeAttribute("aria-invalid");
     invalidate();
@@ -181,7 +182,7 @@ function enhanceTester(form, prepareRules) {
     }
 
     const fields = new URLSearchParams();
-    for (const name of ["csrfmiddlewaretoken", "required_terms", "alternative_terms", "excluded_terms", "max_price"]) {
+    for (const name of ["csrfmiddlewaretoken", "required_terms", "alternative_terms", "excluded_terms", "max_price", "match_mode"]) {
       fields.set(name, form.elements.namedItem(name).value);
     }
     fields.set("sample", sample.value);

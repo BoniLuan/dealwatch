@@ -930,3 +930,20 @@ body:has(dialog[open]) { overflow: hidden; }
   .interaction-dialog[data-kind="editor"] .dialog-heading { padding-block: .6rem; }
   .interaction-dialog[data-kind="editor"] .alert-editor > .form-actions { padding-block: .45rem; }
 }
+
+/* History actions become selectable only while management is open. */
+.history-management { margin-block: .65rem; }
+.history-management summary { min-height: 2.75rem; padding-block: .6rem; color: var(--primary); font-weight: 650; cursor: pointer; }
+.history-management-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.delivery-selection { display: none; }
+.history-selection:has(.history-management[open]) .delivery-selection {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  grid-column: 1 / -1;
+  min-height: 2.75rem;
+  font-size: .9rem;
+  text-align: start;
+}
+.delivery-selection input { width: 1.125rem; height: 1.125rem; accent-color: var(--primary); }
+.history-remove { min-height: 2.75rem; }

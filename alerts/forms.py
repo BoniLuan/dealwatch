@@ -19,11 +19,15 @@ class AlertForm(forms.ModelForm):
         max_length=20,
         widget=forms.TextInput(attrs={"inputmode": "decimal", "data-money": ""}),
     )
-    field_order = ["name", "required_terms", "alternative_terms", "excluded_terms", "max_price", "is_active"]
+    match_mode = forms.ChoiceField(
+        label=_("Modo de matching"), choices=Alert.MatchMode.choices, required=False,
+        help_text=_("Flexível aceita grafias equivalentes nos termos obrigatórios e alternativos. Os negativos mantêm a comparação precisa."),
+    )
+    field_order = ["name", "required_terms", "alternative_terms", "excluded_terms", "max_price", "is_active", "match_mode"]
 
     class Meta:
         model = Alert
-        fields = ["name", "required_terms", "alternative_terms", "excluded_terms", "is_active"]
+        fields = ["name", "required_terms", "alternative_terms", "excluded_terms", "is_active", "match_mode"]
         widgets = {
             "required_terms": forms.Textarea(attrs={"rows": 3, "data-tags": ""}),
             "alternative_terms": forms.Textarea(attrs={"rows": 3, "data-tags": ""}),
@@ -38,6 +42,9 @@ class AlertForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.initial.setdefault("max_price", self.instance.max_price_display)
+
+    def clean_match_mode(self):
+        return self.cleaned_data["match_mode"] or self.initial.get("match_mode") or self.instance.match_mode
 
     def clean_max_price(self):
         amount = self.cleaned_data["max_price"]
@@ -57,7 +64,7 @@ class AlertTestRulesForm(AlertForm):
     """Validate the editor rules without requiring a name or saving an alert."""
 
     class Meta(AlertForm.Meta):
-        fields = (*TERM_FIELDS, "max_price")
+        fields = (*TERM_FIELDS, "max_price", "match_mode")
 
     def to_filter(self):
         return replace(self.instance.to_filter(), max_price_cents=self.cleaned_data["max_price"])

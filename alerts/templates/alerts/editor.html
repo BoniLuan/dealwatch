@@ -21,7 +21,11 @@
   {% endif %}
   <form class="surface stacked-form alert-editor" method="post" action="{{ form_action }}" data-dialog-form>
     {% csrf_token %}
-    {% include "components/fields.html" %}
+    {% include "components/fields.html" with omitted_field="match_mode" %}
+    <details class="field-help"{% if form.match_mode.errors %} open{% endif %}>
+      <summary>{% trans "Opções avançadas" %}</summary>
+      {% include "components/field.html" with field=form.match_mode only %}
+    </details>
     <details class="field-help">
       <summary>{% trans "Como funciona o preço máximo?" %}</summary>
       <p>{% trans "Com um limite, publicações sem preço total identificado ficam de fora. Deixe vazio para aceitar qualquer preço." %}</p>

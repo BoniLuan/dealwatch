@@ -12,6 +12,10 @@ The additive migrations are `alerts.0001_initial`, `monitoring.0003_telegramsour
 
 The alert tester submits an authenticated, CSRF-protected POST to an uncached endpoint. The editor sends its current rule fields and a bounded sample separately from the save request. Edit-mode testing retrieves only the owned alert identifier. The endpoint validates the rule fields through an AlertForm variant and evaluates the input in memory with the worker's price extractor and matcher criteria. The worker uses the same predicates with early exit. The tester evaluates all criteria to explain them. The browser cancels or invalidates outdated results. The response renders escaped configured terms and evaluation results without echoing the sample.
 
+## 0.3.0 history and matching
+
+History reads separate the user's visible rows from the delivery ledger used for the seven-day sent count. Removal POSTs require a signed, expiring confirmation bound to the user, scope, time cutoff, highest visible delivery ID and a digest of the confirmed delivery IDs. The server reconstructs the set and rejects membership changes. Writes check ownership, retention and terminal state again and update only hidden_at in batches of up to 200 IDs. A replay skips already hidden rows. The worker and the retention job continue using the original ledger.
+
 ## Integrated worker
 
 - A single worker process runs collection, bot long polling, paced delivery and a heartbeat. The PoC and integrated worker share the Bot API transport, price extraction, filters and notification formatting. The worker uses a filesystem lock shared with the diagnostic commands. The web process mounts only the application database directory.

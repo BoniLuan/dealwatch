@@ -137,9 +137,16 @@ class Delivery(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     status = models.CharField(max_length=10, choices=Status, default=Status.PENDING)
+    hidden_at = models.DateTimeField(null=True, blank=True, editable=False)
     bot_message_id = models.PositiveBigIntegerField(null=True)
     error_code = models.PositiveSmallIntegerField(null=True)
     reason = models.CharField(max_length=32, blank=True)
+
+    TERMINAL = (Status.SENT, Status.FAILED, Status.SUPPRESSED, Status.UNCERTAIN)
+
+    @property
+    def can_hide(self):
+        return self.status in self.TERMINAL
 
     @property
     def suppression_reason(self):

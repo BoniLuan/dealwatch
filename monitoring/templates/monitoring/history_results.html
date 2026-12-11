@@ -5,7 +5,23 @@
       {% for field in filters %}{% for error in field.errors %}<p>{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}
     </div>
   {% endif %}
-    {% if groups %}
+  {% if has_history %}
+    {% url 'monitoring:remove_history' as remove_url %}
+    <form method="get" action="{{ remove_url }}" data-history-selection class="history-selection">
+      <input type="hidden" name="scope" value="selected">
+      <details class="history-management">
+        <summary>{% trans "Gerenciar histórico" %}</summary>
+        <div class="history-management-actions">
+          {% if groups %}
+            <button class="button button--outline button--small" type="button" data-select-page hidden>{% trans "Selecionar página atual" %}</button>
+            <button class="button button--outline button--small" type="submit">{% trans "Remover selecionadas" %}</button>
+            {% if removal_filters %}
+              <a class="button button--outline button--small" href="{{ remove_url }}?scope=filtered&amp;{{ removal_filters }}" data-open-dialog="confirmation">{% trans "Remover resultados dos filtros" %}</a>
+            {% endif %}
+          {% endif %}
+          <a class="button button--danger button--small" href="{{ remove_url }}?scope=all" data-open-dialog="confirmation">{% trans "Limpar histórico" %}</a>
+        </div>
+      </details>
       {% for day, items in groups %}
         <section class="history-group" aria-labelledby="history-day-{{ forloop.counter }}">
           <h3 id="history-day-{{ forloop.counter }}"><time datetime="{{ day|date:'Y-m-d' }}">{{ day|date:"j \d\e F \d\e Y" }}</time></h3>
@@ -16,6 +32,9 @@
           </ul>
         </section>
       {% endfor %}
+    </form>
+  {% endif %}
+  {% if groups %}
       {% if is_paginated %}
         <nav class="notification-nav" aria-label="{% trans 'Páginas do histórico' %}" data-history-pages>
           {% if page_obj.has_previous %}<a class="button button--outline button--small" href="{% querystring page=page_obj.previous_page_number %}">{% trans "Anterior" %}</a>{% endif %}

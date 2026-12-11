@@ -4,8 +4,12 @@
   <h1 id="interaction-title" tabindex="-1">{{ title }}</h1>
   <p>{{ description }}</p>
   {% if subject %}<p class="confirm-subject"><strong>{{ subject }}</strong></p>{% endif %}
+  {% if confirmation %}
+    <p class="field-help">{% blocktrans count total=excluded %}{{ total }} registro ficou de fora.{% plural %}{{ total }} registros ficaram de fora.{% endblocktrans %}</p>
+  {% endif %}
   <form class="form-actions" method="post" action="{{ action }}" data-dialog-form>
     {% csrf_token %}
+    {% if confirmation %}<input type="hidden" name="confirmation" value="{{ confirmation }}">{% endif %}
     <a class="button button--outline" href="{{ cancel }}" data-close-dialog data-dialog-initial>{% trans "Cancelar" %}</a>
     <button class="button button--danger" type="submit">{{ submit }}</button>
   </form>

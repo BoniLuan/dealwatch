@@ -1,0 +1,21 @@
+{% load i18n %}
+{% if confirmation %}
+  {% url 'monitoring:remove_history' as action %}
+  {% translate "Remover do histórico" as submit %}
+  {% translate "A remoção afeta apenas o seu histórico no DealWatch. As mensagens já recebidas continuam no Telegram." as description %}
+  {% blocktrans count total=count asvar subject %}{{ total }} notificação elegível.{% plural %}{{ total }} notificações elegíveis.{% endblocktrans %}
+  {% include "components/confirmation.html" with icon="trash" title=title description=description submit=submit action=action cancel=cancel %}
+{% else %}
+  <section class="confirmation confirm-content" data-dialog-content aria-labelledby="interaction-title">
+    <h1 id="interaction-title" tabindex="-1">{% trans "Remover notificações" %}</h1>
+    {% if stale %}
+      <p class="errorlist" role="alert">{% trans "A confirmação expirou ou os resultados mudaram. Volte ao histórico e confirme a seleção novamente." %}</p>
+    {% else %}
+      <p>{% trans "Nenhuma notificação elegível para remoção." %}</p>
+      {% blocktrans count total=excluded %}{{ total }} registro ficou de fora.{% plural %}{{ total }} registros ficaram de fora.{% endblocktrans %}
+    {% endif %}
+    <div class="form-actions">
+      <a class="button button--outline" href="{{ cancel }}" data-close-dialog data-dialog-initial>{% trans "Voltar ao histórico" %}</a>
+    </div>
+  </section>
+{% endif %}

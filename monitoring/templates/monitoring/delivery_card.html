@@ -1,6 +1,10 @@
 {% load i18n static %}
 {% with publication=delivery.publication %}
 <li class="surface delivery-card">
+  <label class="delivery-selection">
+    <input type="checkbox" name="delivery" value="{{ delivery.pk }}">
+    {% blocktrans with number=publication.message_id source=publication.source.name %}Selecionar publicação #{{ number }} de {{ source }}{% endblocktrans %}
+  </label>
   <div class="history-thumbnail">
     <img src="{% static 'discovery/history-placeholder.svg' %}" alt="" width="128" height="96" loading="lazy" decoding="async">
   </div>
@@ -18,6 +22,12 @@
   <div class="delivery-aside">
     <span class="delivery-label">{% trans "Preço divulgado" %}</span>
     <strong>{% if publication.price_cents != None %}R$ {{ publication.price_display }}{% else %}{% trans "Não identificado" %}{% endif %}</strong>
+    {% if delivery.can_hide %}
+      <a class="button button--ghost button--small history-remove" href="{% url 'monitoring:remove_history' %}?scope=selected&amp;delivery={{ delivery.pk }}" data-open-dialog="confirmation"
+        aria-label="{% blocktrans with number=publication.message_id source=publication.source.name %}Remover publicação #{{ number }} de {{ source }}{% endblocktrans %}">
+        {% include "components/icon.html" with name="trash" only %}{% trans "Remover" %}
+      </a>
+    {% endif %}
     {% if publication.original_url %}
       <a class="text-link" href="{{ publication.original_url }}" rel="noreferrer">{% trans "Ver publicação" %} #{{ publication.message_id }}</a>
     {% endif %}

@@ -12,7 +12,7 @@ from telethon.tl.types import Channel
 
 from alerts.models import Alert
 
-from .filters import extract_price, normalize
+from .filters import extract_price, prepare_match_text
 from .models import AlertMatch, CollectedPublication, Delivery, TelegramLink, TelegramSource, WorkerState
 from .worker import POLL_SECONDS, RECOVERY_WINDOW, OperatorError
 
@@ -60,14 +60,15 @@ def pin_peer(source, actual_peer):
 def prepare_page(messages):
     alerts = Alert.objects.filter(is_active=True, owner__is_active=True).order_by("pk")
     compiled = [(alert, alert.to_filter()) for alert in alerts]
+    flexible = any(rule.is_flexible for _, rule in compiled)
     prepared = []
     for message in messages:
         text = getattr(message, "message", None) or ""
-        normalized = normalize(text)
-        price = extract_price(text) if normalized else None
+        prepared_text = prepare_match_text(text, flexible=flexible)
+        price = extract_price(text) if prepared_text.has_text else None
         matches = defaultdict(list)
         for alert, rule in compiled:
-            if rule.matches_normalized(normalized, price):
+            if rule.matches_prepared(prepared_text, price):
                 matches[alert.owner_id].append(alert)
         prepared.append((message, price, matches))
     return prepared

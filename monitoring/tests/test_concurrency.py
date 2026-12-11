@@ -13,18 +13,21 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from alerts.models import Alert
 from monitoring.delivery import start_worker
-from monitoring.models import TelegramLink, TelegramSource
+from monitoring.models import CollectedPublication, Delivery, TelegramLink, TelegramSource
 
 user = get_user_model().objects.create_user("editor")
 Alert.objects.create(pk=1, owner=user, name="Editor", required_terms="split")
 Alert.objects.create(pk=2, owner=user, name="Steady match", required_terms="split")
 TelegramLink.objects.create(user=user, chat_id=123, linked_at=timezone.now())
-TelegramSource.objects.create(pk=1, name="Source", identifier="@source", is_authorized=True,
+source = TelegramSource.objects.create(pk=1, name="Source", identifier="@source", is_authorized=True,
                               peer_id=-1000000000001, cursor=0, covered_until=timezone.now())
+publication = CollectedPublication.objects.create(source=source, peer_id=source.peer_id, message_id=0, published_at=timezone.now())
+Delivery.objects.create(publication=publication, user=user, status="sent", link_id_at_match=1, linked_at_match=timezone.now())
 start_worker(123456, timezone.now())
 """
 
 WEB = """
+import re
 from django.contrib.auth import get_user_model
 from django.test import Client
 from alerts.models import Alert
@@ -32,6 +35,11 @@ from alerts.models import Alert
 client = Client(HTTP_HOST="localhost")
 client.force_login(get_user_model().objects.get(username="editor"))
 for index in range(35):
+    if index == 1:
+        confirmation = client.get("/notificacoes/historico/remover/", {"scope": "selected", "delivery": 1})
+        assert confirmation.status_code == 200
+        token = re.search('name="confirmation" value="([^"]+)"', confirmation.content.decode())[1]
+        assert client.post("/notificacoes/historico/remover/", {"confirmation": token}).status_code == 302
     response = client.post("/alertas/1/editar/", {
         "name": f"Edited {index}", "required_terms": "split", "is_active": "on",
     })
@@ -64,8 +72,9 @@ from monitoring.models import CollectedPublication, Delivery, TelegramSource
 
 assert Alert.objects.get(pk=1).name == "Edited 34"
 assert TelegramSource.objects.get(pk=1).cursor == 35
-assert CollectedPublication.objects.count() == 35
-assert Delivery.objects.filter(status=Delivery.Status.SENT).count() == 35
+assert CollectedPublication.objects.count() == 36
+assert Delivery.objects.filter(status=Delivery.Status.SENT).count() == 36
+assert Delivery.objects.get(publication__message_id=0).hidden_at is not None
 with connection.cursor() as cursor:
     assert cursor.execute("PRAGMA journal_mode").fetchone() == ("delete",)
     assert cursor.execute("PRAGMA integrity_check").fetchone() == ("ok",)

@@ -1,6 +1,9 @@
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from itertools import groupby
+
+from .variants import variant_tokens
 
 
 BRL_NUMBER = r"(?:[0-9]{1,3}(?:\.[0-9]{3})+|[0-9]+)(?:,[0-9]{2})?"
@@ -24,8 +27,31 @@ def _fold(text):
     )
 
 
+def _normalized_tokens(folded):
+    return " ".join(re.findall(r"[^\W_]+", folded))
+
+
 def normalize(text):
-    return " ".join(re.findall(r"[^\W_]+", _fold(text)))
+    return _normalized_tokens(_fold(text))
+
+
+def normalize_for_matching(text, *, flexible=False):
+    folded = _fold(text)
+    precise = _normalized_tokens(folded)
+    variants = " ".join(token for token, _ in variant_tokens(folded)) if flexible else precise
+    return precise, variants
+
+
+@dataclass(frozen=True)
+class MatchText:
+    precise: str
+    variants: str
+    has_text: bool
+
+
+def prepare_match_text(text, *, flexible=False):
+    precise, variants = normalize_for_matching(text, flexible=flexible)
+    return MatchText(f" {precise} ", f" {variants} " if flexible else "", bool(precise))
 
 
 def format_brl(cents):
@@ -78,7 +104,12 @@ class MatchEvaluation:
     alternatives: bool | None
     excluded: bool | None
     price: bool | None
-    found_terms: frozenset[str]
+    positive_matches: dict[str, str]
+    negative_matches: frozenset[str]
+
+    @property
+    def found_terms(self):
+        return self.positive_matches.keys() | self.negative_matches
 
     @property
     def matched(self):
@@ -95,38 +126,77 @@ class DealFilter:
     alternatives: tuple[str, ...] = ()
     excluded: tuple[str, ...] = ()
     max_price_cents: int | None = None
+    positive_variants: dict[str, tuple[str, ...]] = field(default_factory=dict)
+
+    @property
+    def is_flexible(self):
+        return bool(self.positive_variants)
 
     def matches(self, text, price_cents):
-        return self.matches_normalized(normalize(text), price_cents)
+        prepared = prepare_match_text(text, flexible=self.is_flexible)
+        return self.matches_prepared(prepared, price_cents)
 
-    def matches_normalized(self, text, price_cents):
-        return _conditions_pass(self._conditions(text, price_cents))
+    def _find_positive(self, term, precise, variants):
+        if f" {term} " in precise:
+            return term, True
+        for variant in self.positive_variants.get(term, ()):
+            if f" {variant} " in variants:
+                return variant, False
+        return None
+
+    def matches_prepared(self, text, price_cents):
+        return _conditions_pass(self._conditions(
+            text.has_text, price_cents,
+            lambda term: self._find_positive(term, text.precise, text.variants) is not None,
+            lambda term: f" {term} " in text.precise,
+        ))
 
     def evaluate(self, text, price_cents):
-        """Explain the same conditions checked by the worker without short-circuiting."""
-        observed = {}
-        conditions = tuple(self._conditions(normalize(text), price_cents, observed))
-        return MatchEvaluation(*conditions, found_terms=frozenset(term for term, found in observed.items() if found))
+        """Explain the same predicates used by the worker."""
+        folded = _fold(text)
+        precise = f" {_normalized_tokens(folded)} "
+        tokens = list(variant_tokens(folded)) if self.is_flexible else []
+        canonical = [token for token, _ in tokens]
+        alternatives = f" {' '.join(canonical)} "
+        found = {}
+        for term in dict.fromkeys(self.required + self.alternatives):
+            match = self._find_positive(term, precise, alternatives)
+            if match is None:
+                continue
+            variant, exact = match
+            if exact:
+                found[term] = term
+                continue
+            words = variant.split()
+            for start in range(len(canonical) - len(words) + 1):
+                if canonical[start:start + len(words)] == words:
+                    supplied = (origin for _, origin in tokens[start:start + len(words)])
+                    found[term] = " ".join(part for part, _ in groupby(supplied))
+                    break
+        negatives = frozenset(term for term in self.excluded if f" {term} " in precise)
+        return MatchEvaluation(
+            *self._conditions(bool(precise.strip()), price_cents, found.__contains__, negatives.__contains__),
+            positive_matches=found, negative_matches=negatives,
+        )
 
-    def _conditions(self, text, price_cents, observed=None):
-        normalized = f" {text} "
-
-        def contains(term):
-            return f" {term} " in normalized
-
-        has_term = contains
-        if observed is not None:
-            # The explanation needs every term, including those after the first failed condition.
-            observed.update((term, contains(term)) for term in self.required + self.alternatives + self.excluded)
-            has_term = observed.__getitem__
-
-        yield bool(normalized.strip())
-        yield all(has_term(term) for term in self.required) if self.required else None
-        yield any(has_term(term) for term in self.alternatives) if self.alternatives else None
-        yield not any(has_term(term) for term in self.excluded) if self.excluded else None
+    def _conditions(self, has_text, price_cents, positive, negative):
+        yield has_text
+        yield all(map(positive, self.required)) if self.required else None
+        yield any(map(positive, self.alternatives)) if self.alternatives else None
+        yield not any(map(negative, self.excluded)) if self.excluded else None
         yield None if self.max_price_cents is None else price_cents is not None and price_cents <= self.max_price_cents
 
 
 def parse_terms(value):
     terms = (normalize(term) for term in value.split("|"))
     return tuple(dict.fromkeys(term for term in terms if term))
+
+
+def compile_positive_variants(*values):
+    variants = {}
+    for value in values:
+        for term in value.split("|"):
+            precise, flexible = normalize_for_matching(term, flexible=True)
+            if precise:
+                variants.setdefault(precise, {})[flexible] = None
+    return {precise: tuple(options) for precise, options in variants.items()}

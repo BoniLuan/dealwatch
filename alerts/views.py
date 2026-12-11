@@ -90,6 +90,7 @@ class AlertCreateView(LoginRequiredMixin, AlertFeedbackMixin, CreateView):
         return {
             "max_price": self.selected_model.max_price_display,
             "is_active": self.selected_model.is_active,
+            "match_mode": self.selected_model.match_mode,
             **{field: getattr(self.selected_model, field) for field in TERM_FIELDS},
         }
 
@@ -149,8 +150,9 @@ def set_active(request, pk, active):
 @sensitive_variables("text", "sample")
 def test_alert_rules(request, pk=None):
     template = "alerts/test_result.html"
+    alert = None
     if pk is not None:
-        get_object_or_404(Alert.objects.only("pk"), pk=pk, owner=request.user)
+        alert = get_object_or_404(Alert.objects.only("match_mode"), pk=pk, owner=request.user)
 
     if request.content_type != "application/x-www-form-urlencoded":
         return render(request, template, {"error": _("Use o formulário para testar o alerta.")}, status=415)
@@ -161,7 +163,7 @@ def test_alert_rules(request, pk=None):
     if len(length) > 6 or int(length) > 128 * 1024:
         return render(request, template, {"error": _("O texto e as regras ultrapassam o limite do teste.")}, status=413)
 
-    rules = AlertTestRulesForm(request.POST)
+    rules = AlertTestRulesForm(request.POST, instance=alert)
     sample = PublicationSampleForm(request.POST)
     rules_valid, sample_valid = rules.is_valid(), sample.is_valid()
     if not (rules_valid and sample_valid):
@@ -178,13 +180,21 @@ def test_alert_rules(request, pk=None):
         ("alternative", result.alternatives, _("Termos alternativos")),
         ("excluded", result.excluded, _("Termos negativos")),
     ):
-        group = {"label": label, "passed": passed, "found": [], "missing": []}
+        group = {"label": label, "passed": passed, "found": [], "missing": [], "variants": []}
         for term in configured[key]:
-            group["found" if normalize(term) in result.found_terms else "missing"].append(term)
+            if key == "excluded":
+                found = normalize(term) in result.negative_matches
+            else:
+                witness = result.positive_matches.get(normalize(term))
+                found = witness is not None
+                if found and normalize(witness) != normalize(term):
+                    group["variants"].append((term, witness))
+            group["found" if found else "missing"].append(term)
         groups.append(group)
 
     return render(request, template, {
         "evaluation": result,
+        "match_mode": rules.instance.get_match_mode_display(),
         "groups": groups,
         "price": format_brl(price),
         "limit": format_brl(rule.max_price_cents),

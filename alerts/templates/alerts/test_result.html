@@ -14,6 +14,7 @@
     {% endfor %}
   {% else %}
     <h3>{% if evaluation.matched %}{% trans "A publicação corresponde ao alerta." %}{% else %}{% trans "A publicação não corresponde ao alerta." %}{% endif %}</h3>
+    <p class="field-help">{% trans "Modo de matching" %}: {{ match_mode }}</p>
     {% if not evaluation.has_text %}<p class="field-help">{% trans "Nenhum termo foi reconhecido no texto informado." %}</p>{% endif %}
     <dl class="test-checks">
       {% for group in groups %}
@@ -22,6 +23,9 @@
           <dd>
             {% include "alerts/test_state.html" with passed=group.passed only %}
             {% if group.found %}<p>{% trans "Encontrados" %}: {{ group.found|join:", " }}</p>{% endif %}
+            {% for term, witness in group.variants %}
+              <p>{% blocktrans %}Equivalência reconhecida: {{ term }} ↔ {{ witness }}{% endblocktrans %}</p>
+            {% endfor %}
             {% if group.missing %}<p>{% trans "Não encontrados" %}: {{ group.missing|join:", " }}</p>{% endif %}
           </dd>
         </div>

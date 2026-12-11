@@ -113,3 +113,40 @@ class ContextualPriceTests(SimpleTestCase):
                     self.assertEqual(interpret_offers(text)[0].price.cents, 90000)
                 else:
                     self.assertIsNone(interpret_offers(text)[0].price.cents)
+
+    def test_layout_characters_and_parcel_variants(self):
+        for line in (
+            "R$ 2.050 (ou 12x de R$195)",
+            "R$2.050 (ou 12X de R$ 195)",
+            "R$\u00a02.050 (ou 12× de R$\u202f195)",
+            "🔥 R$ 2.050 (ou 12x de R$195)",
+            "R$ 2.050 🔥 (ou 12x de R$195) ✅",
+            "R$\u200b2.050 (ou 12x de R$\u2066195\u2069)",
+            "R$ 2.050 | (ou 12x de R$195)",
+        ):
+            with self.subTest(line=line):
+                offer = interpret_offers(f"Samsung Windfree\n\u200b\n{line}")[0]
+                self.assertEqual(offer.price.cents, 205000)
+                self.assertEqual(offer.price.alternatives[0].cents, 234000)
+
+    def test_decorated_metadata_preserves_distinct_products(self):
+        sample = (
+            "Notebook SSD\n🔥 R$ 2.500\n🏷 Cupom: NOTE10\n"
+            "#promo #notebook\n🛒 Compre aqui: https://example.test/R$12\n"
+            "🔥 Celular OLED\n💰 R$ 499\n🎟 Cupom: OLED20"
+        )
+        prepared = OfferMatches.prepare(sample, flexible=True)
+        notebook = Alert(required_terms="Notebook", max_price_cents=230000).to_filter()
+        phone = Alert(required_terms="Celular|OLED", max_price_cents=50000).to_filter()
+        mixed = Alert(required_terms="Notebook|OLED", max_price_cents=50000).to_filter()
+        self.assertIsNone(prepared.match(notebook))
+        self.assertEqual(evaluate_offer(notebook, sample)[1].cents, 250000)
+        self.assertEqual(prepared.match(phone).coupon_code, "OLED20")
+        self.assertEqual(prepared.match(phone).cents, 49900)
+        self.assertIsNone(prepared.match(mixed))
+
+    def test_decorations_do_not_hide_invalid_or_conditional_amounts(self):
+        for price in ("R$ 1\u200b999", "R$ 1.\u200b999", "R$ 1🔥999", "R$ ➖999",
+                      "R$ 999 🔥 cada", "R$ 999, 🔥50", "R$ 1\u00a0999"):
+            with self.subTest(price=price):
+                self.assertIsNone(interpret_offers(price)[0].price.cents)

@@ -8,6 +8,15 @@ MAX_CENTS = 2**63 - 1
 MAX_INSTALLMENTS = 120
 MAX_TEXT = 16000
 MAX_CANDIDATES = 64
+# Treat layout marks as boundaries. Never join fragments of a monetary number.
+LAYOUT_SPACES = str.maketrans(dict.fromkeys(
+    "\u00a0\u2007\u202f\u200b\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2060"
+    "\u2066\u2067\u2068\u2069\ufeff", " ",
+))
+DECORATION = re.compile(r"(?![➕➖➗])[\u2600-\u27bf\U0001f300-\U0001faff\ufe0e\ufe0f\u200d]")
+SPLIT_AMOUNT = re.compile(r"(?:\s+|[.,]\s+|\s+[.,]\s*)[0-9]")
+HASHTAG_LINE = re.compile(r"#[\w-]+(?:\s+#[\w-]+)*")
+LINK_LINE = re.compile(r"(?:(?:compre aqui|link)\s*:\s*)?https?://\S+", re.I)
 NUMBER = re.compile(rf"(?<![\w.,+−-]){BRL_NUMBER}(?!\w|[.,][0-9]|\s*%)")
 CURRENCY = re.compile(r"r\$\s*$", re.I)
 INSTALLMENT = re.compile(r"\b([0-9]{1,3})\s*(?:x|×|vezes|parcelas?)(?:\s+de)?\s*[:=-]?\s*$")
@@ -32,7 +41,7 @@ COMMERCIAL_LINE = re.compile(
 COUPON_CODE = re.compile(r"\bcupom\s*[: ]\s*([a-z0-9][a-z0-9_-]{2,31})(?![\w-])", re.I)
 COMMERCIAL_GAP = re.compile(
     r"(?:(?:no|na|via|em|pelo|pix|boleto|cartao|a|vista|de|entrada|sinal|"
-    r"parcelado|parcelada|ou|e|em|com|sem|juros|s|c|vezes|parcelas?)\b|[0-9]{1,3}\s*[x×]|[0-9]{1,3}(?=\s+(?:vezes|parcelas))|[\s+/:|(),–—-])*"
+    r"parcelado|parcelada|ou|e|em|com|sem|juros|s|c|vezes|parcelas?)\b|[0-9]{1,3}\s*[x×]|[0-9]{1,3}(?=\s+(?:vezes|parcelas))|[\s+/:|(),•·–—-])*"
 )
 CONDITION_WORDS = {"aplicado", "aplicada", "ativo", "valido", "obrigatorio", "incluso", "desconto"}
 
@@ -186,7 +195,10 @@ def _scan_line(text, offset, line):
             continue
         if marker:
             accepted_markers += 1
-        else:
+        if SPLIT_AMOUNT.match(text, number.end()):
+            malformed = True
+            continue
+        if not marker:
             tail = _fold(text[number.end():number.end() + 80])
             if re.match(r"\s*(?:v|btus?|tb|gb|dias?|mes(?:es)?|kg|cm|mm|horas?|anos?)\b", tail):
                 continue
@@ -307,6 +319,7 @@ def interpret_offers(text):
         return (Offer(text, PriceDecision("ambiguous", reason="invalid_amount")),)
     blocks = []
     lines = []
+    original_lines = []
     candidates = []
     malformed = False
     heading = False
@@ -315,20 +328,27 @@ def interpret_offers(text):
     def flush():
         if lines:
             block = "\n".join(lines)
-            blocks.append(Offer(block, _decision(block, candidates, malformed)))
+            blocks.append(Offer("\n".join(original_lines), _decision(block, candidates, malformed)))
 
-    for raw in re.split(r"[\n;|]+", text):
-        line = raw.strip()
+    for raw in re.split(r"[\r\n\u2028\u2029;|]+", text):
+        line = DECORATION.sub(" ", raw.translate(LAYOUT_SPACES)).strip()
         if not line:
             continue
-        head = _fold(line).lstrip(" •*-–—#")
-        commercial = bool(COMMERCIAL_LINE.match(head))
-        items, invalid = _scan_line(line, 0, len(lines))
+        head = _fold(line).lstrip(" •*-–—(")
+        if HASHTAG_LINE.fullmatch(head) and lines:
+            original_lines.append(raw.strip())
+            lines.append(line)
+            offset += len(line) + 1
+            continue
+        commercial = bool(COMMERCIAL_LINE.match(head.lstrip("#")))
+        items, invalid = ([], False) if LINK_LINE.fullmatch(head) else _scan_line(line, 0, len(lines))
         if lines and not commercial and (heading or candidates or malformed):
             flush()
-            lines, candidates, malformed, heading = [], [], False, False
+            lines, original_lines, candidates = [], [], []
+            malformed = heading = False
             offset = 0
         line_number = len(lines)
+        original_lines.append(raw.strip())
         lines.append(line)
         candidates.extend(replace(item, start=item.start + offset, end=item.end + offset, line=line_number) for item in items)
         offset += len(line) + 1

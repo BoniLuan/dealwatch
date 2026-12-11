@@ -70,13 +70,20 @@ def present_price(snapshot, legacy_cents=None, *, telegram=False):
     ):
         if snapshot.get(key) is not None:
             details.append(f"{label}: {money(snapshot[key])}{suffix}")
-    if snapshot.get("coupon_code"):
+    if snapshot.get("coupon_code") and not telegram:
         details.append(f'Código do cupom: {snapshot["coupon_code"]}')
     if snapshot.get("cap_unverified"):
-        details.append("O limite do alerta não pôde ser verificado.")
+        warning = "O limite do alerta não pôde ser verificado."
+        if telegram:
+            details.insert(0, warning)
+        else:
+            details.append(warning)
     state = snapshot.get("state")
     headline = money(selected["cents"]) if selected else ("Preço ambíguo" if state == "ambiguous" else "Preço não identificado")
-    return {"headline": headline, "details": details, "reason": REASONS.get(snapshot.get("reason"), ""), "state": state}
+    result = {"headline": headline, "details": details, "reason": REASONS.get(snapshot.get("reason"), ""), "state": state}
+    if telegram and snapshot.get("coupon_code"):
+        result["coupon_code"] = snapshot["coupon_code"]
+    return result
 
 
 def price_groups(matches, legacy_cents, *, telegram=False):

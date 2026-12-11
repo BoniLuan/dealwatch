@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
@@ -6,6 +7,7 @@ from django.test import Client, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from monitoring.collection import prepare_page
 from monitoring.matching import OfferMatches
 from monitoring.models import CollectedPublication, Delivery
 
@@ -101,6 +103,38 @@ class AlertTesterTests(TestCase):
                 rule = editor.save(commit=False).to_filter()
                 detailed = self.send(sample=sample, **config).context["evaluation"]
                 self.assertEqual(detailed.matched, OfferMatches.prepare(sample, flexible=rule.is_flexible).match(rule) is not None)
+
+    def test_original_windfree_publication_in_tester_and_worker(self):
+        sample = """Ar Condicionado Samsung Windfree Ai Pro 12.000 Btus Inverter Frio
+​
+🔥 R$ 2.050 (ou 12x de R$195)
+🏷 Cupom: EXEMPLO20
+​
+🛒 Compre aqui: https://meli.la/synthetic-short-link"""
+        self.assertEqual(sample.count("\u200b"), 2)
+        for term in ("arcondicionado", "ar-condicionado", "ar condicionado"):
+            with self.subTest(term=term):
+                required = term + "|Samsung Windfree AI Pro"
+                alert = Alert.objects.create(
+                    owner=self.owner, name="Windfree", required_terms=required,
+                    max_price_cents=230000, allow_unconfirmed_price=False,
+                )
+                response = self.send(
+                    sample=sample, required_terms=required, alternative_terms="", excluded_terms="",
+                    max_price="2.300,00", match_mode="flexible",
+                )
+                self.assertTrue(response.context["evaluation"].matched)
+                self.assertEqual(response.context["price"], "2.050,00")
+                self.assertContains(response, "2.340,00")
+                self.assertContains(response, "EXEMPLO20")
+                matches = prepare_page([SimpleNamespace(message=sample)])[0][2][self.owner.pk]
+                decision = next(match.price for match in matches if match.alert == alert)
+                self.assertEqual(decision.cents, 205000)
+                self.assertEqual(decision.coupon_code, "EXEMPLO20")
+                self.assertEqual(decision.alternatives[0].cents, 234000)
+                self.assertEqual(decision.alternatives[0].quantity, 12)
+                self.assertEqual(decision.alternatives[0].installment_cents, 19500)
+                self.assertFalse(decision.cap_unverified)
 
     def test_rejects_empty_sample_invalid_rules_and_input_limits(self):
         for changes in (

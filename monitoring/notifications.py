@@ -55,12 +55,22 @@ def _application_url(url):
     return ""
 
 
+def _detail_line(detail):
+    if re.search(r"\b[0-9]+× de ", detail) or detail.startswith(("Total calculado", "Total divulgado", "Parcelado")):
+        icon = "💳 "
+    elif detail.startswith("Cupom divulgado"):
+        icon = "🎟️ "
+    else:
+        icon = ""
+    return f"{icon}<i>{_escaped(detail, 165)}</i>"
+
+
 def format_notification(source, publication, original_url="", *, matches=(), caption=False):
     limit = CAPTION_LIMIT if caption else MESSAGE_LIMIT
-    lead = "<b>DealWatch · Oportunidade encontrada</b>"
+    lead = "<b>🏷️ DealWatch | Nova oportunidade</b>"
     footer = (
-        f'\nFonte: {_escaped(source or "Telegram", 145)} · Publicação #{publication.message_id}\n'
-        "Preço e disponibilidade divulgados pela fonte e não verificados pelo DealWatch."
+        f'\n📢 <b>Fonte:</b> {_escaped(source or "Telegram", 145)} · Publicação #{_escaped(publication.message_id, 24)}\n'
+        "<i>Preço e disponibilidade divulgados pela fonte e não verificados pelo DealWatch.</i>"
     )
     matches = tuple(matches)
     groups = price_groups(matches, publication.price_cents, telegram=True)
@@ -68,19 +78,22 @@ def format_notification(source, publication, original_url="", *, matches=(), cap
     lines = [lead, ""]
     if all_names:
         label = "Alerta" if len(all_names) == 1 else "Alertas"
-        lines.extend((f'{label}: {_escaped(", ".join(all_names), 180 if caption else 600)}', ""))
+        lines.extend((f'🔔 <b>{label}:</b> {_escaped(", ".join(all_names), 180 if caption else 600)}', ""))
     multiple = len(groups) > 1
     shown = 0
     for group in groups[:3]:
-        line = f'<b>{_escaped(group["headline"], 100)}</b>'
+        line = f'💰 <b>{_escaped(group["headline"], 100)}</b>'
         if multiple and group["names"]:
             line += f' · {_escaped(", ".join(group["names"]), 90)}'
-        if _length("\n".join([*lines, line, footer])) > limit:
+        block_start = ["", line] if shown else [line]
+        if _length("\n".join([*lines, *block_start, footer])) > limit:
             break
-        lines.append(line)
+        lines.extend(block_start)
         shown += 1
-        for detail in group["details"][:2] if caption and multiple else group["details"]:
-            detail = _escaped(detail, 165)
+        details = [_detail_line(detail) for detail in group["details"]]
+        if code := group.get("coupon_code"):
+            details.insert(0, f"🎟️ Cupom: <code>{_escaped(code, 64)}</code>")
+        for detail in details[:3] if caption and multiple else details:
             if _length("\n".join([*lines, detail, footer])) <= limit:
                 lines.append(detail)
     if len(groups) > shown and _length("\n".join([*lines, "Mais valores no histórico.", footer])) <= limit:

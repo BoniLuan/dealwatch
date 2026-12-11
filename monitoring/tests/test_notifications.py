@@ -1,5 +1,7 @@
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import patch
+from xml.etree import ElementTree
 
 from django.test import SimpleTestCase, override_settings
 
@@ -55,9 +57,54 @@ class NotificationFormatTests(SimpleTestCase):
                 result = format_notification("💥<&" * 250, publication, "https://t.me.evil.invalid/a/10",
                                              matches=matches, caption=caption)
                 self.assertLessEqual(len(result.text.encode("utf-16-le")) // 2, limit)
+                html = ElementTree.fromstring(f"<message>{result.text}</message>")
+                self.assertTrue({node.tag for node in html} <= {"b", "i", "code"})
+                self.assertLessEqual(len("".join(html.itertext()).encode("utf-16-le")) // 2, limit)
                 self.assertIn("não verificados", result.text)
                 self.assertEqual(result.buttons, ())
                 self.assertNotRegex(result.text, r"&(?:[^;\s<]{0,8})(?:\s|$)")
         for bad in ("javascript:alert(1)", "https://\tbad.invalid/", "http://bad.invalid/", "https://test.invalid/#secret"):
             with self.subTest(bad=bad), override_settings(DEALWATCH_PUBLIC_URL=bad):
                 self.assertEqual(format_notification("Fonte", publication).buttons, ())
+
+    def test_format_used_for_text_and_photo_with_separate_alert_prices(self):
+        notebook = interpret_offers("🔥 R$ 2.050 (ou 12x de R$195)\n🏷 Cupom: EXEMPLO20")[0].price.snapshot()
+        unknown = interpret_offers("Celular sem preço")[0].price.snapshot()
+        # Snapshots may contain older or externally supplied values.
+        notebook["coupon_code"] = "TECH<&>MELI"
+        unknown["cap_unverified"] = True
+        matches = [
+            SimpleNamespace(name="Notebook <&>", price_decision=notebook),
+            SimpleNamespace(name="Celular 💥", price_decision=unknown),
+        ]
+        publication = SimpleNamespace(message_id=25, price_cents=None)
+        url = "https://t.me/test_source/25"
+        message = format_notification("Loja <b>&", publication, url, matches=matches)
+        caption = format_notification("Loja <b>&", publication, url, matches=matches, caption=True)
+        for formatted in (message, caption):
+            html = ElementTree.fromstring(f"<message>{formatted.text}</message>")
+            text = "".join(html.itertext())
+            self.assertIn("🏷️ DealWatch | Nova oportunidade", text)
+            self.assertIn("🔔 Alertas:", text)
+            self.assertIn("💰 R$ 2.050,00 · Notebook <&>", text)
+            self.assertIn("💳 12× de R$ 195,00", text)
+            self.assertIn("Total calculado: R$ 2.340,00", text)
+            self.assertIn("🎟️ Cupom: TECH<&>MELI", text)
+            self.assertEqual(html.find("code").text, "TECH<&>MELI")
+            self.assertIn("Preço não identificado · Celular 💥", text)
+            self.assertIn("O limite do alerta não pôde ser verificado.", text)
+            self.assertIn("📢 Fonte: Loja <b>&", text)
+            self.assertEqual(formatted.buttons, message.buttons)
+
+        bot = TelegramBot("synthetic")
+        reply = (200, {"ok": True, "result": {"message_id": 103}})
+        with patch.object(bot, "_request", return_value=reply) as request:
+            self.assertEqual(bot.send(15, message).status, Delivery.Status.SENT)
+            method, payload = request.call_args.args
+            self.assertEqual((method, payload["text"], payload["parse_mode"]), ("sendMessage", message.text, "HTML"))
+            result = bot.send_photo(15, replace(message, caption=caption.text), b"jpeg")
+            self.assertEqual(result.status, Delivery.Status.SENT)
+            method, photo_payload = request.call_args.args
+            self.assertEqual((method, photo_payload["caption"], photo_payload["parse_mode"]),
+                             ("sendPhoto", caption.text, "HTML"))
+            self.assertEqual(photo_payload["reply_markup"], payload["reply_markup"])

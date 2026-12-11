@@ -12,7 +12,7 @@ The MVP was completed on 2026-12-10 with the production validation documented in
 
 ## Discovery 2.0
 
-- Approved by the owner for 0.2.0. Landing and brand assets, workspace navigation, responsive history, live filters, alert editor and confirmations, the alert rule tester, and Discovery Dark make up the Discovery 2.0 release.
+- Published as 0.2.0 on 2026-12-11 after owner approval. Landing and brand assets, workspace navigation, responsive history, live filters, alert editor and confirmations, the alert rule tester, and Discovery Dark make up the Discovery 2.0 release.
 
 ## Operational follow-ups
 

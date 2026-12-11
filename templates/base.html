@@ -31,11 +31,6 @@
   <header class="site-header">
     <nav class="shell top-nav" aria-label="{% trans 'Navegação principal' %}">
       <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo.svg' %}" alt="DealWatch" width="176" height="44"></a>
-      {% if request.resolver_match.url_name == 'home' %}
-        <div class="section-nav">
-          <a href="#como-funciona">{% trans "Como funciona" %}</a>
-        </div>
-      {% endif %}
       <div class="nav-actions">
         {% if user.is_authenticated %}
           {% if user.is_staff %}<a class="text-link admin-link" href="{% url 'admin:index' %}">{% trans "Administração" %}</a>{% endif %}
@@ -50,12 +45,12 @@
       </div>
     </nav>
   </header>
-  <main id="main" tabindex="-1">
+  <main id="main" tabindex="-1"{% block public_main_attributes %}{% endblock %}>
     {% block content %}{% endblock %}
   </main>
   <footer class="site-footer">
     <div class="shell footer-inner">
-      <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo-dark.svg' %}" alt="DealWatch" width="176" height="44"></a>
+      <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo.svg' %}" alt="DealWatch" width="176" height="44"></a>
       <p>{% trans "Projeto pessoal de engenharia de software." %}</p>
     </div>
   </footer>

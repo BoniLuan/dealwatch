@@ -19,14 +19,19 @@ COLLECTION_ISSUE = Q(last_failure_at__isnull=False) & (
 )
 
 GROUPS = (
-    (_("Operação"), "radar", {"monitoring.workerstate": _("Saúde do worker")}),
-    (_("Fontes e coleta"), "sliders", {"monitoring.telegramsource": _("Fontes do Telegram")}),
-    (_("Alertas"), "tag", {"alerts.alert": _("Alertas cadastrados")}),
-    (_("Publicações e entregas"), "bell", {
-        "monitoring.collectedpublication": _("Publicações coletadas"),
-        "monitoring.delivery": _("Entregas"),
-    }),
-    (_("Usuários e permissões"), "grid", {"auth.user": _("Usuários"), "auth.group": _("Grupos")}),
+    (_("Monitoramento"), (
+        ("monitoring.telegramsource", _("Fontes do Telegram"), "send"),
+        ("alerts.alert", _("Alertas"), "tag"),
+        ("monitoring.workerstate", _("Estado do worker"), "radar"),
+    )),
+    (_("Processamento"), (
+        ("monitoring.collectedpublication", _("Publicações"), "document"),
+        ("monitoring.delivery", _("Entregas"), "bell"),
+    )),
+    (_("Acesso e segurança"), (
+        ("auth.user", _("Usuários"), "user"),
+        ("auth.group", _("Grupos e permissões"), "lock"),
+    )),
 )
 
 
@@ -44,14 +49,14 @@ class DiscoveryAdminSite(AdminSite):
             for app in context["available_apps"] for item in app["models"]
         }
         groups = []
-        for name, icon, labels in GROUPS:
+        for name, destinations in GROUPS:
             models = [
-                {**available[key], "name": label}
-                for key, label in labels.items()
+                {**available[key], "name": label, "icon": icon}
+                for key, label, icon in destinations
                 if key in available and (available[key]["admin_url"] or available[key]["add_url"])
             ]
             if models:
-                groups.append({"name": name, "icon": icon, "models": models})
+                groups.append({"name": name, "models": models})
         context["discovery_groups"] = groups
         return context
 

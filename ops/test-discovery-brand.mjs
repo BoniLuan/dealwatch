@@ -34,7 +34,7 @@ async function fits(page, label) {
   const state = await page.evaluate(() => {
     const doc = document.documentElement;
     const images = [...document.images];
-    return { width: doc.clientWidth, scroll: doc.scrollWidth, missing: images.filter(img => !img.complete || !img.naturalWidth).map(img => img.src) };
+    return { width: doc.clientWidth, scroll: doc.scrollWidth, missing: images.filter(img => img.complete ? !img.naturalWidth : img.loading !== "lazy").map(img => img.src) };
   });
   assert.ok(state.scroll <= state.width + 1, label + " overflow: " + JSON.stringify(state));
   assert.deepEqual(state.missing, [], label);

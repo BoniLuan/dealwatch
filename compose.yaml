@@ -1,8 +1,10 @@
 name: dealwatch-dev
 
 x-dealwatch: &dealwatch
-  build: .
-  image: dealwatch-dev:0.1.0
+  build:
+    context: .
+    target: test
+  image: dealwatch-dev:0.2.0
   user: "${DEALWATCH_UID:-1000}:${DEALWATCH_GID:-1000}"
   environment:
     DEALWATCH_BOT_USERNAME: "${DEALWATCH_BOT_USERNAME:-DealWatchExampleBot}"

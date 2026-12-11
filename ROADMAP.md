@@ -10,6 +10,10 @@ The MVP was completed on 2026-12-10 with the production validation documented in
 6. **MVP-C2, internal production deployment — complete.** The `dealwatch` Compose project initially ran web only. See
 8. **Production worker activation — complete for DealWatch Lab.** Bot connectivity, Telethon authorization, heartbeat and source checkpoint are verified. The operator confirmed production account linking and receipt for publication #25. The database recorded one sent delivery.
 
+## Discovery 2.0
+
+- Approved by the owner for 0.2.0. Landing and brand assets, workspace navigation, responsive history, live filters, alert editor and confirmations, the alert rule tester, and Discovery Dark make up the Discovery 2.0 release.
+
 ## Operational follow-ups
 
 ### Before expanding collection

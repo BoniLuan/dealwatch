@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
@@ -5,6 +7,7 @@ from monitoring.filters import parse_brl_amount
 
 from .models import Alert
 
+MAX_SAMPLE_LENGTH = 4000
 TERM_FIELDS = ("required_terms", "alternative_terms", "excluded_terms")
 
 
@@ -48,3 +51,23 @@ class AlertForm(forms.ModelForm):
     def save(self, commit=True):
         self.instance.max_price_cents = self.cleaned_data["max_price"]
         return super().save(commit=commit)
+
+
+class AlertTestRulesForm(AlertForm):
+    """Validate the editor rules without requiring a name or saving an alert."""
+
+    class Meta(AlertForm.Meta):
+        fields = (*TERM_FIELDS, "max_price")
+
+    def to_filter(self):
+        return replace(self.instance.to_filter(), max_price_cents=self.cleaned_data["max_price"])
+
+
+class PublicationSampleForm(forms.Form):
+    sample = forms.CharField(max_length=MAX_SAMPLE_LENGTH, strip=False)
+
+    def clean_sample(self):
+        text = self.cleaned_data["sample"]
+        if not text.strip():
+            raise forms.ValidationError(_("Cole o texto de uma publicação para testar."))
+        return text

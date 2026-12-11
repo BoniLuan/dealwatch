@@ -16,15 +16,26 @@ COPY templates/ templates/
 COPY static/ static/
 RUN python manage.py collectstatic --noinput --settings=config.validation
 
+FROM build AS release-files
+RUN rm -r /app/monitoring/tests \
+    && rm -f /app/alerts/tests.py /app/alerts/test_*.py /app/config/tests.py /app/config/test_*.py
+
 FROM base AS runtime
 ENV PYTHONPATH=/opt/dealwatch TMPDIR=/tmp
 COPY --from=build /opt/dealwatch /opt/dealwatch
-COPY --from=build /app/manage.py /app/manage.py
-COPY --from=build /app/config /app/config
-COPY --from=build /app/monitoring /app/monitoring
-COPY --from=build /app/alerts /app/alerts
-COPY --from=build /app/templates /app/templates
-COPY --from=build /app/static /app/static
-COPY --from=build /app/staticfiles /app/staticfiles
+COPY --from=release-files /app/manage.py /app/manage.py
+COPY --from=release-files /app/config /app/config
+COPY --from=release-files /app/monitoring /app/monitoring
+COPY --from=release-files /app/alerts /app/alerts
+COPY --from=release-files /app/templates /app/templates
+COPY --from=release-files /app/static /app/static
+COPY --from=release-files /app/staticfiles /app/staticfiles
 RUN mkdir -p /app/.local/data /app/.local/telegram /app/.local/backups
 USER 1000:1000
+
+FROM runtime AS test
+COPY --from=build /app/config/tests.py /app/config/test_*.py /app/config/
+COPY --from=build /app/alerts/tests.py /app/alerts/test_*.py /app/alerts/
+COPY --from=build /app/monitoring/tests /app/monitoring/tests
+
+FROM runtime AS production

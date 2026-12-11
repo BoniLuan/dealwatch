@@ -1,0 +1,8 @@
+{% load i18n %}
+{% if passed == None %}
+  <span class="status">{% trans "Não configurada" %}</span>
+{% elif passed %}
+  <span class="status status--active">{% trans "Atendida" %}</span>
+{% else %}
+  <span class="status status--failed">{% trans "Rejeitada" %}</span>
+{% endif %}

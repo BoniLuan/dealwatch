@@ -1,7 +1,22 @@
+{% load i18n %}
 {% if messages %}
   <ul class="app-messages">
     {% for message in messages %}
-      <li class="app-message{% if message.tags %} app-message--{{ message.tags }}{% endif %}" role="{% if message.level >= DEFAULT_MESSAGE_LEVELS.ERROR %}alert{% else %}status{% endif %}">{{ message }}</li>
+      <li class="app-message" data-message-action="{{ message.extra_tags }}" data-message-level="{{ message.level_tag }}">
+        <span class="message-icon">
+          {% if message.extra_tags == "created" %}{% include "components/icon.html" with name="plus" only %}
+          {% elif message.extra_tags == "updated" %}{% include "components/icon.html" with name="edit" only %}
+          {% elif message.extra_tags == "paused" %}{% include "components/icon.html" with name="pause" only %}
+          {% elif message.extra_tags == "reactivated" %}{% include "components/icon.html" with name="play" only %}
+          {% elif message.extra_tags == "deleted" %}{% include "components/icon.html" with name="trash" only %}
+          {% elif message.extra_tags == "unlinked" %}{% include "components/icon.html" with name="send" only %}
+          {% else %}{% include "components/icon.html" with name="info" only %}{% endif %}
+        </span>
+        <p role="{% if message.level >= DEFAULT_MESSAGE_LEVELS.ERROR %}alert{% else %}status{% endif %}">{{ message }}</p>
+        <button class="message-dismiss" type="button" aria-label="{% trans 'Dispensar mensagem' %}" data-message-dismiss hidden>
+          {% include "components/icon.html" with name="close" only %}
+        </button>
+      </li>
     {% endfor %}
   </ul>
 {% endif %}

@@ -61,10 +61,18 @@ function enhanceEditor(form) {
   let dirty = false;
   const tags = [...form.querySelectorAll("[data-tags]")].map(source => enhanceTags(source, () => {
     dirty = true;
+    tester?.invalidate();
     updateSummary();
   }));
-  form.addEventListener("input", () => { dirty = true; });
-  form.addEventListener("change", () => { dirty = true; });
+  const tester = enhanceTester(form, prepareRules);
+  form.addEventListener("input", event => {
+    if (event.target.closest("[data-alert-tester]")) return;
+    dirty = true;
+    if (event.target.matches("[data-tag-draft], [data-tags], [data-money]")) tester?.invalidate();
+  });
+  form.addEventListener("change", event => {
+    if (!event.target.closest("[data-alert-tester]")) dirty = true;
+  });
   form.closest("[data-dialog-content]")?.querySelector("[data-model-picker]")?.addEventListener("submit", event => {
     if (dirty && !window.confirm("Substituir o preenchimento atual pela configuração selecionada?")) {
       event.preventDefault();
@@ -98,18 +106,116 @@ function enhanceEditor(form) {
     updateSummary();
   });
   money.addEventListener("input", updateSummary);
-  form.addEventListener("submit", event => {
+  function prepareRules() {
     const invalid = tags.find(widget => !widget.flush());
     if (invalid) {
-      event.preventDefault();
       invalid.focus();
-      return;
+      return false;
     }
     const value = formatMoney(money.value);
     if (value !== null) money.value = value;
+    return true;
+  }
+  form.addEventListener("submit", event => {
+    if (!prepareRules()) event.preventDefault();
+    else tester?.cancel();
   });
   preview.hidden = false;
   updateSummary();
+}
+
+function enhanceTester(form, prepareRules) {
+  const panel = form.querySelector("[data-alert-tester]");
+  if (!panel) return null;
+
+  const sample = panel.querySelector("textarea");
+  const run = panel.querySelector("[data-test-run]");
+  const status = panel.querySelector("[data-test-status]");
+  const output = panel.querySelector("[data-test-output]");
+  let pending;
+
+  function cancel() {
+    pending?.abort();
+    pending = undefined;
+    run.removeAttribute("aria-disabled");
+    output.removeAttribute("aria-busy");
+  }
+
+  function invalidate() {
+    if (!pending && !output.childElementCount) return;
+    cancel();
+    output.replaceChildren();
+    status.textContent = "As informações mudaram. Execute o teste novamente.";
+  }
+
+  sample.addEventListener("input", () => {
+    sample.removeAttribute("aria-invalid");
+    invalidate();
+  });
+  panel.querySelector("[data-test-clear]").addEventListener("click", () => {
+    cancel();
+    sample.value = "";
+    sample.removeAttribute("aria-invalid");
+    output.replaceChildren();
+    status.textContent = "Texto removido.";
+    sample.focus();
+  });
+  panel.addEventListener("toggle", () => {
+    if (!panel.open && pending) {
+      cancel();
+      status.textContent = "";
+    }
+  });
+
+  run.addEventListener("click", async () => {
+    if (pending) return;
+    if (!sample.value.trim()) {
+      status.textContent = "Cole o texto de uma publicação para testar.";
+      sample.setAttribute("aria-invalid", "true");
+      sample.focus();
+      return;
+    }
+    if (!prepareRules()) {
+      status.textContent = "Revise o termo indicado antes de testar.";
+      return;
+    }
+
+    const fields = new URLSearchParams();
+    for (const name of ["csrfmiddlewaretoken", "required_terms", "alternative_terms", "excluded_terms", "max_price"]) {
+      fields.set(name, form.elements.namedItem(name).value);
+    }
+    fields.set("sample", sample.value);
+    const request = new AbortController();
+    pending = request;
+    const deadline = setTimeout(() => request.abort(), 10000);
+    run.setAttribute("aria-disabled", "true");
+    output.replaceChildren();
+    output.setAttribute("aria-busy", "true");
+    status.textContent = "Avaliando regras…";
+    try {
+      const response = await fetch(panel.dataset.url, { method: "POST", body: fields, signal: request.signal });
+      if (response.redirected || response.status === 403) {
+        if (pending === request) status.textContent = "Sua sessão pode ter expirado. Abra outra aba para entrar novamente e repita o teste.";
+        return;
+      }
+      const documentFragment = new DOMParser().parseFromString(await response.text(), "text/html");
+      const result = documentFragment.querySelector("[data-alert-test-result]");
+      if (![200, 413, 415, 422].includes(response.status) || !result) throw new Error("Test result unavailable.");
+      if (pending !== request || !form.isConnected) return;
+      output.replaceChildren(result);
+      status.textContent = result.querySelector("h3")?.textContent.trim() ?? "Confira o resultado abaixo.";
+    } catch {
+      if (pending === request) {
+        status.textContent = "Não foi possível executar o teste. Verifique a conexão e tente novamente.";
+      }
+    } finally {
+      clearTimeout(deadline);
+      if (pending === request) cancel();
+    }
+  });
+
+  panel.hidden = false;
+  return { cancel, invalidate };
 }
 
 function enhanceTags(source, onChange) {
@@ -140,6 +246,7 @@ function enhanceTags(source, onChange) {
   entry.className = "tag-entry";
   input.id = source.id + "_tag";
   input.type = "text";
+  input.dataset.tagDraft = "";
   input.autocomplete = "off";
   input.placeholder = fieldGuide[source.name][0];
   add.className = "button button--outline button--small";

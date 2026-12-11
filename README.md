@@ -94,6 +94,12 @@ The price parser requires an explicit `R$` amount. It recognizes common Brazilia
 
 ## Discovery 2.0 preview
 
+### Test alert rules
+
+Open **Testar alerta** inside a new or existing alert. Paste a sample publication and run the test with the current terms and optional price limit. The result distinguishes required terms, alternatives, exclusions and the price condition. Editing the sample or rules invalidates the result. The editor can still save normally after a failed test.
+
+The test compares rules only. It does not simulate source permissions, the link to a Telegram chat or delivery. The server accepts up to 4,000 characters of sample text and does not store or echo it. The optional tester uses JavaScript. Native create and edit forms remain usable without it.
+
 ## Isolated Compose development
 
 Prepare `.local/data` for the Compose bind mount. Prepare the private Telegram config only if you intend to run a worker. Compose defaults to the integrated worker and shared local data volume. Use a non-root host user and export the UID/GID before starting the project. Use either the host worker or the Compose worker for the same data and session.

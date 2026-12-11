@@ -72,6 +72,24 @@ def extract_price(text):
 
 
 @dataclass(frozen=True)
+class MatchEvaluation:
+    has_text: bool
+    required: bool | None
+    alternatives: bool | None
+    excluded: bool | None
+    price: bool | None
+    found_terms: frozenset[str]
+
+    @property
+    def matched(self):
+        return _conditions_pass((self.has_text, self.required, self.alternatives, self.excluded, self.price))
+
+
+def _conditions_pass(conditions):
+    return all(result is not False for result in conditions)
+
+
+@dataclass(frozen=True)
 class DealFilter:
     required: tuple[str, ...] = ()
     alternatives: tuple[str, ...] = ()
@@ -82,21 +100,31 @@ class DealFilter:
         return self.matches_normalized(normalize(text), price_cents)
 
     def matches_normalized(self, text, price_cents):
+        return _conditions_pass(self._conditions(text, price_cents))
+
+    def evaluate(self, text, price_cents):
+        """Explain the same conditions checked by the worker without short-circuiting."""
+        observed = {}
+        conditions = tuple(self._conditions(normalize(text), price_cents, observed))
+        return MatchEvaluation(*conditions, found_terms=frozenset(term for term, found in observed.items() if found))
+
+    def _conditions(self, text, price_cents, observed=None):
         normalized = f" {text} "
 
-        def has_term(term):
+        def contains(term):
             return f" {term} " in normalized
 
-        return (
-            bool(normalized.strip())
-            and all(has_term(term) for term in self.required)
-            and (not self.alternatives or any(has_term(term) for term in self.alternatives))
-            and not any(has_term(term) for term in self.excluded)
-            and (
-                self.max_price_cents is None
-                or (price_cents is not None and price_cents <= self.max_price_cents)
-            )
-        )
+        has_term = contains
+        if observed is not None:
+            # The explanation needs every term, including those after the first failed condition.
+            observed.update((term, contains(term)) for term in self.required + self.alternatives + self.excluded)
+            has_term = observed.__getitem__
+
+        yield bool(normalized.strip())
+        yield all(has_term(term) for term in self.required) if self.required else None
+        yield any(has_term(term) for term in self.alternatives) if self.alternatives else None
+        yield not any(has_term(term) for term in self.excluded) if self.excluded else None
+        yield None if self.max_price_cents is None else price_cents is not None and price_cents <= self.max_price_cents
 
 
 def parse_terms(value):

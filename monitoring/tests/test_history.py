@@ -119,3 +119,14 @@ class HistoryViewTests(TestCase):
         self.assertNotContains(invalid, "Fonte privada")
         self.client.logout()
         self.assertEqual(self.client.get(self.url, headers=headers).status_code, 302)
+
+    def test_history_has_one_accessible_clear_control_and_a_local_placeholder(self):
+        filtered = self.client.get(self.url, {"q": "sem-correspondência"})
+        self.assertContains(filtered, "data-history-clear", count=1)
+        self.assertContains(filtered, 'aria-label="Limpar filtros"')
+        self.assertNotContains(filtered, 'title="Limpar filtros" hidden')
+        page = self.client.get(self.url)
+        self.assertContains(page, 'title="Limpar filtros" hidden')
+        self.assertContains(page, "/static/discovery/history-placeholder.svg")
+        partial = self.client.get(self.url, {"q": "sem-correspondência"}, headers={"X-DealWatch-Fragment": "history"})
+        self.assertNotContains(partial, "data-history-clear")

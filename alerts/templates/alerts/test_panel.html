@@ -1,0 +1,16 @@
+{% load i18n %}
+<details class="alert-tester" data-alert-tester hidden
+  data-url="{% if object %}{% url 'alerts:test_saved_rules' object.pk %}{% else %}{% url 'alerts:test_rules' %}{% endif %}">
+  <summary>{% trans "Testar alerta" %}</summary>
+  <div class="field">
+    <label for="alert-test-sample">{% trans "Texto da publicação de exemplo" %}</label>
+    <textarea id="alert-test-sample" rows="3" maxlength="{{ max_sample_length }}" aria-describedby="alert-test-help"></textarea>
+    <p class="field-help" id="alert-test-help">{% trans "Cole um exemplo para conferir as regras atuais antes de salvar." %}</p>
+  </div>
+  <div class="test-actions">
+    <button type="button" class="button button--outline button--small" data-test-run>{% trans "Executar teste" %}</button>
+    <button type="button" class="button button--ghost button--small" data-test-clear>{% trans "Limpar texto" %}</button>
+  </div>
+  <p data-test-status role="status" class="field-help"></p>
+  <div data-test-output></div>
+</details>

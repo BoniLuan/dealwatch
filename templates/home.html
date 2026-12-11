@@ -26,37 +26,33 @@
         {% else %}
           <a class="button button--primary" href="{% url 'login' %}">{% trans "Acessar minha conta" %}{% include "components/icon.html" with name="arrow" only %}</a>
         {% endif %}
-        <a class="text-link hero-flow-link" href="#como-funciona">{% trans "Como funciona" %}<span aria-hidden="true">↓</span></a>
       </div>
     </div>
 
     <figure class="demo" aria-labelledby="demo-caption">
-      <figcaption id="demo-caption">{% trans "Demonstração · dados ilustrativos" %}</figcaption>
+      <figcaption id="demo-caption">{% include "components/icon.html" with name="tag" only %}{% trans "Demonstração · dados ilustrativos" %}</figcaption>
       <div class="demo-board">
-        <div class="demo-heading">
-          <img src="{% static 'discovery/mark.svg' %}" alt="" width="32" height="32">
-          <span>{% trans "Visão geral" %}</span>
-          <span class="demo-history-label">{% trans "Histórico" %}</span>
-        </div>
-        <div class="demo-rule">
-          {% include "components/icon.html" with name="tag" only %}
-          <div><span>{% trans "Alerta ativo" %}</span><strong>{% trans "SSD NVMe 1 TB" %}</strong></div>
-          <span class="demo-rule-limit">{% trans "Até" %} R$ 400,00</span>
-        </div>
-        <article class="delivery-card demo-delivery">
-          <div class="delivery-main">
-            <p class="delivery-source">{% trans "Canal de exemplo · Publicação #24" %}</p>
-            <h2><span class="delivery-label">{% trans "Alerta correspondente" %}</span>{% trans "SSD NVMe 1 TB" %}</h2>
-            <div class="delivery-meta"><span class="status status--sent">{% trans "Enviada" %}</span><time datetime="08:42">08:42</time></div>
+        <article class="demo-feature">
+          <div>
+            <span class="demo-category">{% trans "Climatização" %}</span>
+            <h2>Midea AI Ecomaster <span>12.000 BTUs</span></h2>
+            <strong class="demo-price">R$ 1.899,90</strong>
           </div>
-          <div class="delivery-aside">
-            <span class="delivery-label">{% trans "Preço divulgado" %}</span>
-            <strong>R$ 329,90</strong>
-          </div>
+          <img src="{% static 'discovery/air-conditioner.svg' %}" alt="" width="240" height="124">
         </article>
+        <div class="demo-pair">
+          <article class="demo-product">
+            <img src="{% static 'discovery/ssd.svg' %}" alt="" width="120" height="84">
+            <div><h2>SSD NVMe 1 TB</h2><strong class="demo-price">R$ 329,90</strong></div>
+          </article>
+          <article class="demo-product">
+            <img src="{% static 'discovery/controller.svg' %}" alt="" width="120" height="84">
+            <div><h2>{% trans "Controle sem fio" %}</h2><strong class="demo-price">R$ 349,90</strong></div>
+          </article>
+        </div>
         <div class="demo-message">
           <span class="icon-tile icon-tile--telegram">{% include "components/icon.html" with name="send" only %}</span>
-          <div><strong>{% trans "Notificação no Telegram" %}</strong><p>{% trans "SSD NVMe 1 TB · R$ 329,90" %}</p></div>
+          <div><strong>{% trans "Alerta no Telegram" %}</strong><p>{% trans "Um exemplo de oferta dentro do seu limite." %}</p></div>
         </div>
       </div>
     </figure>
@@ -68,7 +64,7 @@
       <ol class="steps">
         <li>
           <span class="icon-tile">{% include "components/icon.html" with name="sliders" only %}</span>
-          <div><h3>{% trans "Configure seus alertas" %}</h3><p>{% trans "Escolha os termos que devem aparecer, os que devem ficar de fora e, se quiser, um preço máximo." %}</p></div>
+          <div><h3>{% trans "Configure seus alertas" %}</h3><p>{% trans "Combine termos obrigatórios, alternativos e de exclusão. Se quiser, defina um preço máximo." %}</p></div>
         </li>
         <li>
           <span class="icon-tile">{% include "components/icon.html" with name="radar" only %}</span>

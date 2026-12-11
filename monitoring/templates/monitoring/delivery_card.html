@@ -1,6 +1,9 @@
-{% load i18n %}
+{% load i18n static %}
 {% with publication=delivery.publication %}
 <li class="surface delivery-card">
+  <div class="history-thumbnail">
+    <img src="{% static 'discovery/history-placeholder.svg' %}" alt="" width="128" height="96" loading="lazy" decoding="async">
+  </div>
   <div class="delivery-main">
     <p class="delivery-source">{{ publication.source.name }} <span aria-hidden="true">·</span> {% trans "Publicação" %} #{{ publication.message_id }}</p>
     <h4><span class="delivery-label">{% trans "Alertas" %}</span>

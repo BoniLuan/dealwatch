@@ -1,20 +1,21 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Count, Q
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from config.fragments import dialog_redirect, wants_fragment
+from monitoring.filters import extract_price, format_brl, normalize
 
-from .forms import TERM_FIELDS, AlertForm
+from .forms import MAX_SAMPLE_LENGTH, TERM_FIELDS, AlertForm, AlertTestRulesForm, PublicationSampleForm
 from .models import Alert
 
 
@@ -53,7 +54,10 @@ class AlertDialogMixin:
         return super().get_template_names()
 
 
-class AlertFeedbackMixin(AlertDialogMixin, SuccessMessageMixin):
+class AlertFeedbackMixin(AlertDialogMixin):
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(**kwargs, max_sample_length=MAX_SAMPLE_LENGTH)
+
     def form_invalid(self, form):
         if wants_fragment(self.request, "dialog"):
             return self.render_to_response(self.get_context_data(form=form), status=422)
@@ -61,11 +65,14 @@ class AlertFeedbackMixin(AlertDialogMixin, SuccessMessageMixin):
         return super().form_invalid(form)
 
     def form_valid(self, form):
-        return dialog_redirect(self.request, super().form_valid(form))
+        response = super().form_valid(form)
+        messages.success(self.request, self.success_message, extra_tags=self.success_action)
+        return dialog_redirect(self.request, response)
 
 
 class AlertCreateView(LoginRequiredMixin, AlertFeedbackMixin, CreateView):
     success_message = _("Alerta criado.")
+    success_action = "created"
     model = Alert
     form_class = AlertForm
     success_url = reverse_lazy("alerts:dashboard")
@@ -102,6 +109,7 @@ class AlertCreateView(LoginRequiredMixin, AlertFeedbackMixin, CreateView):
 
 class AlertUpdateView(OwnedAlertMixin, AlertFeedbackMixin, UpdateView):
     success_message = _("Alerta atualizado.")
+    success_action = "updated"
     form_class = AlertForm
     success_url = reverse_lazy("alerts:dashboard")
 
@@ -116,7 +124,7 @@ class AlertDeleteView(OwnedAlertMixin, AlertDialogMixin, DeleteView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        messages.success(self.request, _("Alerta excluído."))
+        messages.success(self.request, _("Alerta excluído."), extra_tags="deleted")
         return dialog_redirect(self.request, response)
 
 
@@ -127,5 +135,57 @@ def set_active(request, pk, active):
     Alert.objects.filter(owner=request.user, pk=alert.pk, is_active=not active).update(
         is_active=active, updated_at=timezone.now()
     )
-    messages.success(request, _("Alerta ativado.") if active else _("Alerta pausado."))
+    messages.success(
+        request, _("Alerta ativado.") if active else _("Alerta pausado."),
+        extra_tags="reactivated" if active else "paused",
+    )
     return redirect("alerts:dashboard")
+
+
+@never_cache
+@login_required
+@require_POST
+@sensitive_post_parameters("sample", *TERM_FIELDS, "max_price")
+@sensitive_variables("text", "sample")
+def test_alert_rules(request, pk=None):
+    template = "alerts/test_result.html"
+    if pk is not None:
+        get_object_or_404(Alert.objects.only("pk"), pk=pk, owner=request.user)
+
+    if request.content_type != "application/x-www-form-urlencoded":
+        return render(request, template, {"error": _("Use o formulário para testar o alerta.")}, status=415)
+    # A valid Unicode sample and all three rule fields fit even when URL-encoded.
+    length = request.META.get("CONTENT_LENGTH") or "0"
+    if not length.isascii() or not length.isdecimal():
+        return render(request, template, {"error": _("A solicitação de teste é inválida.")}, status=400)
+    if len(length) > 6 or int(length) > 128 * 1024:
+        return render(request, template, {"error": _("O texto e as regras ultrapassam o limite do teste.")}, status=413)
+
+    rules = AlertTestRulesForm(request.POST)
+    sample = PublicationSampleForm(request.POST)
+    rules_valid, sample_valid = rules.is_valid(), sample.is_valid()
+    if not (rules_valid and sample_valid):
+        return render(request, template, {"forms": (rules, sample)}, status=422)
+
+    text = sample.cleaned_data["sample"]
+    price = extract_price(text)
+    rule = rules.to_filter()
+    result = rule.evaluate(text, price)
+    groups = []
+    configured = rules.instance.rule_terms
+    for key, passed, label in (
+        ("required", result.required, _("Termos obrigatórios")),
+        ("alternative", result.alternatives, _("Termos alternativos")),
+        ("excluded", result.excluded, _("Termos negativos")),
+    ):
+        group = {"label": label, "passed": passed, "found": [], "missing": []}
+        for term in configured[key]:
+            group["found" if normalize(term) in result.found_terms else "missing"].append(term)
+        groups.append(group)
+
+    return render(request, template, {
+        "evaluation": result,
+        "groups": groups,
+        "price": format_brl(price),
+        "limit": format_brl(rule.max_price_cents),
+    })

@@ -1,0 +1,43 @@
+{% load i18n %}
+<div data-alert-test-result>
+  {% if error %}
+    <p class="field-help">{{ error }}</p>
+  {% elif forms %}
+    <h3>{% trans "Revise os dados do teste" %}</h3>
+    {% for form in forms %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        {% if field.errors %}
+          <div class="test-field-error"><strong>{% if field.name == "sample" %}{% trans "Texto da publicação" %}{% else %}{{ field.label }}{% endif %}</strong>{{ field.errors }}</div>
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+  {% else %}
+    <h3>{% if evaluation.matched %}{% trans "A publicação corresponde ao alerta." %}{% else %}{% trans "A publicação não corresponde ao alerta." %}{% endif %}</h3>
+    {% if not evaluation.has_text %}<p class="field-help">{% trans "Nenhum termo foi reconhecido no texto informado." %}</p>{% endif %}
+    <dl class="test-checks">
+      {% for group in groups %}
+        <div>
+          <dt>{{ group.label }}</dt>
+          <dd>
+            {% include "alerts/test_state.html" with passed=group.passed only %}
+            {% if group.found %}<p>{% trans "Encontrados" %}: {{ group.found|join:", " }}</p>{% endif %}
+            {% if group.missing %}<p>{% trans "Não encontrados" %}: {{ group.missing|join:", " }}</p>{% endif %}
+          </dd>
+        </div>
+      {% endfor %}
+      <div>
+        <dt>{% trans "Limite de preço" %}</dt>
+        <dd>
+          {% include "alerts/test_state.html" with passed=evaluation.price only %}
+          {% if limit and not price %}
+            <p>{% trans "Com um limite configurado, é necessário identificar um preço total na publicação." %}</p>
+          {% endif %}
+          {% if limit %}<p>{% trans "Preço máximo" %}: R$ {{ limit }}</p>{% endif %}
+        </dd>
+      </div>
+    </dl>
+    <p><strong>{% trans "Preço identificado" %}:</strong> {% if price %}R$ {{ price }}{% else %}{% trans "Não identificado" %}{% endif %}</p>
+    <p class="field-help">{% trans "O teste verifica apenas os termos e o preço. O envio depende também da coleta, da vinculação e do estado do alerta." %}</p>
+  {% endif %}
+</div>

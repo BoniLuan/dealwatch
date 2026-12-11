@@ -24,6 +24,16 @@ function enhanceDialog(dialog) {
   let opener;
   let getting;
   let saving = false;
+  const viewport = window.visualViewport;
+
+  function syncViewport() {
+    if (!viewport || dialog.dataset.kind !== "editor" || !dialog.open) return;
+    dialog.style.setProperty("--editor-vv-top", viewport.offsetTop + "px");
+    dialog.style.setProperty("--editor-vv-height", viewport.height + "px");
+  }
+
+  viewport?.addEventListener("resize", syncViewport);
+  viewport?.addEventListener("scroll", syncViewport);
 
   function display(fragment, invalid = false) {
     body.replaceChildren(fragment);
@@ -50,6 +60,7 @@ function enhanceDialog(dialog) {
       dialog.dataset.kind = kind;
       dialog.setAttribute("aria-label", kind === "editor" ? "Alerta" : "Confirmação");
       dialog.showModal();
+      syncViewport();
       loading.focus();
     }
     try {
@@ -163,6 +174,12 @@ function enhanceHistory(form) {
   const status = document.querySelector("[data-history-status]");
   const retry = document.querySelector("[data-history-retry]");
   const clear = form.querySelector("[data-history-clear]");
+  const searchInput = form.elements.namedItem("q");
+  function syncClear() {
+    const hasFilters = [...new FormData(form).values()].some(value => value !== "");
+    if (!hasFilters && document.activeElement === clear) searchInput.focus();
+    clear.hidden = !hasFilters;
+  }
   const options = form.querySelector(".history-options");
   const compact = matchMedia("(max-width: 37rem)");
   function fitOptions() {
@@ -202,7 +219,7 @@ function enhanceHistory(form) {
       const paging = results.querySelector("[data-history-pages]")?.contains(document.activeElement);
       results.replaceChildren(fragment);
       if (navigate && url.href !== location.href) history.pushState(null, "", url);
-      clear.hidden = ![...new FormData(form).values()].some(Boolean);
+      syncClear();
       status.textContent = "";
       if (paging) {
         const title = document.getElementById("history-title");
@@ -224,6 +241,7 @@ function enhanceHistory(form) {
       if (field.name) field.value = url.searchParams.get(field.name) ?? "";
     }
     if ([...options.querySelectorAll("select")].some(field => field.value)) options.open = true;
+    syncClear();
   }
 
   form.querySelector("[data-history-submit]").hidden = true;
@@ -235,12 +253,15 @@ function enhanceHistory(form) {
   function schedule(event) {
     if (event.target.name !== "q" || event.isComposing) return;
     cancel();
+    syncClear();
     timer = setTimeout(() => search(formURL(form), true), 400);
   }
   form.addEventListener("input", schedule);
   form.addEventListener("compositionend", schedule);
   form.addEventListener("change", event => {
-    if (event.target.matches("select")) search(formURL(form), true);
+    if (!event.target.matches("select")) return;
+    syncClear();
+    search(formURL(form), true);
   });
 
   document.addEventListener("click", event => {
@@ -264,19 +285,35 @@ if (dialog?.showModal) enhanceDialog(dialog);
 const filters = document.querySelector("[data-history-form]");
 if (filters) enhanceHistory(filters);
 
-for (const message of document.querySelectorAll(".app-message--success")) {
-  const dismiss = document.createElement("button");
-  dismiss.type = "button";
-  dismiss.className = "message-dismiss";
-  dismiss.setAttribute("aria-label", "Dispensar mensagem");
-  dismiss.textContent = "×";
+const account = document.querySelector("[data-account-menu]");
+if (account) {
+  const trigger = account.querySelector("summary");
+  account.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !account.open) return;
+    event.preventDefault();
+    account.open = false;
+    trigger.focus();
+  });
+  document.addEventListener("click", event => {
+    if (!account.open || account.contains(event.target)) return;
+    if (account.contains(document.activeElement)) trigger.focus();
+    account.open = false;
+  });
+}
+
+for (const dismiss of document.querySelectorAll("[data-message-dismiss]")) {
+  dismiss.hidden = false;
   dismiss.addEventListener("click", () => {
+    const message = dismiss.closest(".app-message");
+    const next = message.nextElementSibling?.querySelector("[data-message-dismiss]");
     const heading = document.querySelector("#main h1");
-    if (heading) {
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
+    if (document.activeElement === dismiss) {
+      if (next) next.focus();
+      else if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
     }
     message.remove();
   });
-  message.append(dismiss);
 }

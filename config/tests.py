@@ -27,6 +27,10 @@ class AccountTests(TestCase):
         self.assertContains(response, "http://testserver/static/discovery/og-image.png")
         self.assertContains(response, 'rel="apple-touch-icon"')
         self.assertContains(response, "dados ilustrativos")
+        for asset in ("air-conditioner.svg", "ssd.svg", "controller.svg"):
+            self.assertContains(response, f"/static/discovery/{asset}")
+        self.assertNotContains(response, 'href="#como-funciona"')
+        self.assertContains(response, 'id="como-funciona"')
         self.assertNotContains(response, reverse("monitoring:history"))
         self.client.force_login(self.user)
         signed_in = self.client.get(reverse("home"))
@@ -97,6 +101,19 @@ class AdminTests(TestCase):
                 with self.subTest(user=user, route=route):
                     self.assertEqual(self.client.get(url).status_code, expected)
                     self.assertEqual(self.client.post(url).status_code, expected)
+
+    def test_account_menu_links_to_admin_only_for_eligible_accounts(self):
+        for user in (self.reader, self.staff, self.admin):
+            with self.subTest(user=user):
+                self.client.force_login(user)
+                response = self.client.get(reverse("monitoring:history"))
+                self.assertContains(response, "Sair da conta")
+                link = f'href="{reverse("admin:index")}"'
+                if user.is_staff:
+                    self.assertContains(response, link, count=1)
+                    self.assertContains(response, "Painel administrativo")
+                else:
+                    self.assertNotContains(response, link)
 
     def test_superuser_can_create_user_through_native_admin(self):
         self.client.force_login(self.admin)

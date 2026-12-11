@@ -1,6 +1,6 @@
 # DealWatch specification
 
-Version target: 0.1.0. DealWatch is a personalized deal monitoring and notification platform for personal use and portfolio demonstration.
+Version: 0.2.0. DealWatch is a personalized deal monitoring and notification platform for personal use and portfolio demonstration.
 
 ## Approved product scope
 
@@ -28,6 +28,12 @@ Administrators can register authorized Telegram sources by name, channel identif
 The worker visits explicitly authorized active sources and reads each source on its own checkpoint. Users can link one private bot chat to one account through a single-use code. Each publication can match several alerts and generate one logical delivery per recipient. The linked recipient and the current state of matched alerts are checked before a pending delivery is sent. The dashboard links to private, paginated notification history, and Admin shows worker health and collection status. Published-at time determines the six-hour recovery window and 90-day retention. Timestamps are stored in UTC and presented in America/Sao_Paulo. The operator validated the main live flow as recorded in the [README](README.md#mvp-b-validation).
 
 The release uses a shared non-root Docker image for web and worker, a read-only root filesystem, private credentials, explicit migrations and consistent SQLite snapshots. The validation environment runs independently with synthetic data. MVP-C2 publishes the web at dealwatch.boniluan.com with HTTPS, restricted proxy trust and daily SQLite backups. The production worker monitors only the authorized DealWatch Lab channel. The operator verified production account linking and received the expected notification for DealWatch Lab #25. The MVP is complete for this authorized source. Additional sources require permission and controlled validation before activation.
+
+## Discovery 2.0
+
+The public page demonstrates the existing alert workflow with illustrative values. The authenticated entry point opens the notification history. Search and filters preserve their URL, while alert and Telegram actions retain full-page Django forms for browsers without JavaScript. Discovery Dark groups administrative operations and shows live counters only where the staff account may view the corresponding models.
+
+From the alert editor, a signed-in user can evaluate unsaved terms and the optional maximum price against a sample publication. The result explains the actual matcher conditions and price extraction. The test never creates an alert, publication or delivery and never sends the input to Telegram. It requires JavaScript, authentication, CSRF and ownership when the editor refers to an existing alert.
 
 ## Candidate sources
 

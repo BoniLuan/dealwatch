@@ -60,6 +60,15 @@ class DiscoveryAdminTests(TestCase):
         self.assertEqual(response.context["active_users"], 3)
         self.assertEqual(response.context["active_alerts"], 1)
         self.assertContains(response, reverse("monitoring:history"))
+        self.assertEqual(
+            [(str(group["name"]), [str(item["name"]) for item in group["models"]])
+             for group in response.context["discovery_groups"]],
+            [
+                ("Monitoramento", ["Fontes do Telegram", "Alertas", "Estado do worker"]),
+                ("Processamento", ["Publicações", "Entregas"]),
+                ("Acesso e segurança", ["Usuários", "Grupos e permissões"]),
+            ],
+        )
         for private in ("@synthetic_hidden_id", "999991", "999992", "Termo de uso pessoal", "Falha sintética"):
             self.assertNotContains(response, private)
 
@@ -85,10 +94,19 @@ class DiscoveryAdminTests(TestCase):
             self.assertNotIn(name, response.context)
         self.assertNotContains(response, reverse("admin:monitoring_telegramsource_add"))
         self.assertNotContains(response, reverse("admin:monitoring_workerstate_changelist"))
+        self.assertEqual([str(group["name"]) for group in response.context["discovery_groups"]], ["Monitoramento"])
         self.assertEqual(self.client.get(reverse("admin:monitoring_workerstate_changelist")).status_code, 403)
         source_detail = reverse("admin:monitoring_telegramsource_change", args=[self.source.pk])
         self.assertEqual(self.client.get(source_detail).status_code, 200)
         self.assertEqual(self.client.post(source_detail).status_code, 403)
+
+    def test_add_only_staff_keeps_native_access_via_sidebar(self):
+        self.grant("add_telegramsource")
+        add_url = reverse("admin:monitoring_telegramsource_add")
+        response = self.client.get(add_url)
+        self.assertContains(response, f'href="{add_url}" aria-current="page"')
+        self.assertNotContains(response, reverse("admin:monitoring_workerstate_changelist"))
+        self.assertEqual(self.client.get(reverse("admin:monitoring_telegramsource_changelist")).status_code, 403)
 
     def test_staff_without_permissions_sees_empty_state(self):
         self.client.force_login(self.staff)

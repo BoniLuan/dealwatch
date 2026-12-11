@@ -51,7 +51,7 @@ def telegram_unlink(request):
         template = "monitoring/unlink_content.html" if wants_fragment(request, "dialog") else "monitoring/unlink_confirm.html"
         return render(request, template)
     unlink(request.user)
-    messages.success(request, _("Telegram desvinculado."))
+    messages.success(request, _("Telegram desvinculado."), extra_tags="unlinked")
     return dialog_redirect(request, redirect("monitoring:telegram"))
 
 

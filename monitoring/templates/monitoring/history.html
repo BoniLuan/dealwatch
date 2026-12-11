@@ -20,7 +20,17 @@
     <h2 id="history-title" class="history-heading">{% trans "Histórico de notificações" %}</h2>
     {% if has_history or has_filters %}
       <form class="surface history-filters" method="get" action="{% url 'monitoring:history' %}" data-history-form role="search" aria-label="{% trans 'Filtrar notificações' %}">
-        <div class="field">{{ filters.q.label_tag }} {{ filters.q }}</div>
+        <div class="field">
+          {{ filters.q.label_tag }}
+          <div class="history-search-controls">
+            {{ filters.q }}
+            <a class="history-clear" href="{% url 'monitoring:history' %}" data-history-clear
+               aria-label="{% trans 'Limpar filtros' %}" title="{% trans 'Limpar filtros' %}"{% if not has_filters %} hidden{% endif %}>
+              {% include "components/icon.html" with name="filter-clear" only %}
+            </a>
+            <button class="button button--primary button--small" type="submit" data-history-submit>{% trans "Aplicar filtros" %}</button>
+          </div>
+        </div>
         <details class="history-options" open>
           <summary>{% trans "Mais filtros" %}</summary>
           <div class="history-options-grid">
@@ -29,10 +39,6 @@
             {% endif %}{% endfor %}
           </div>
         </details>
-        <div class="form-actions">
-          <button class="button button--primary button--small" type="submit" data-history-submit>{% trans "Aplicar filtros" %}</button>
-          <a class="button button--ghost button--small" href="{% url 'monitoring:history' %}" data-history-clear{% if not has_filters %} hidden{% endif %}>{% trans "Limpar filtros" %}</a>
-        </div>
       </form>
     {% endif %}
     <p class="history-feedback field-help" role="status" data-history-status></p>

@@ -34,7 +34,7 @@
   {% if has_permission %}
     <div id="user-tools">
       <span class="admin-username">{% firstof user.get_short_name user.get_username %}</span>
-      <a href="{{ site_url }}">{% trans "Voltar ao DealWatch" %}</a>
+      {% if not is_nav_sidebar_enabled %}<a href="{{ site_url }}">{% trans "Voltar ao DealWatch" %}</a>{% endif %}
       {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">{% trans "Alterar senha" %}</a>{% endif %}
       <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
         {% csrf_token %}
@@ -46,7 +46,7 @@
 {% endblock %}
 
 {% block nav-sidebar %}
-  {% if has_permission %}
+  {% if has_permission and is_nav_sidebar_enabled %}
     <details class="discovery-admin-nav" open>
       <summary>{% trans "Menu administrativo" %}</summary>
       <nav aria-label="{% trans 'Seções administrativas' %}">
@@ -54,17 +54,21 @@
         <a class="admin-nav-home" href="{{ admin_index }}"{% if request.path == admin_index %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="grid" only %}{% trans "Visão operacional" %}</a>
         {% for group in discovery_groups %}
           <section class="admin-nav-group" aria-labelledby="admin-nav-{{ forloop.counter }}">
-            <h2 id="admin-nav-{{ forloop.counter }}">{% include "components/icon.html" with name=group.icon only %}{{ group.name }}</h2>
+            <h2 id="admin-nav-{{ forloop.counter }}">{{ group.name }}</h2>
             <ul>
               {% for model in group.models %}
                 <li>
-                  {% if model.admin_url %}<a href="{{ model.admin_url }}"{% if request.path == model.admin_url %} aria-current="page"{% elif model.admin_url in request.path %} aria-current="location"{% endif %}>{{ model.name }}</a>{% endif %}
-                  {% if model.add_url and not model.admin_url %}<a href="{{ model.add_url }}">{% blocktrans with name=model.name %}Adicionar em {{ name }}{% endblocktrans %}</a>{% endif %}
+                  {% if model.admin_url %}
+                    <a href="{{ model.admin_url }}"{% if request.path == model.admin_url %} aria-current="page"{% elif model.admin_url in request.path %} aria-current="location"{% endif %}>{% include "components/icon.html" with name=model.icon only %}{{ model.name }}</a>
+                  {% else %}
+                    <a href="{{ model.add_url }}"{% if request.path == model.add_url %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="plus" only %}{% blocktrans with name=model.name %}Adicionar em {{ name }}{% endblocktrans %}</a>
+                  {% endif %}
                 </li>
               {% endfor %}
             </ul>
           </section>
         {% endfor %}
+        <a class="admin-nav-return" href="{{ site_url }}">{% include "components/icon.html" with name="back" only %}{% trans "Voltar ao DealWatch" %}</a>
       </nav>
     </details>
   {% endif %}

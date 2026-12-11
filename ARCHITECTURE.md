@@ -10,6 +10,8 @@ DealWatch is a Django monolith with a web process and a single worker. Both use 
 
 The additive migrations are `alerts.0001_initial`, `monitoring.0003_telegramsource`, and Django's built-in authentication, admin, and session migrations. The web preview can use a separate database directory selected by `DEALWATCH_DATA_DIR`. Django presents dates in America/Sao_Paulo. Database timestamps remain UTC with timezone support enabled. Recovery and retention use elapsed durations.
 
+The alert tester submits an authenticated, CSRF-protected POST to an uncached endpoint. The editor sends its current rule fields and a bounded sample separately from the save request. Edit-mode testing retrieves only the owned alert identifier. The endpoint validates the rule fields through an AlertForm variant and evaluates the input in memory with the worker's price extractor and matcher criteria. The worker uses the same predicates with early exit. The tester evaluates all criteria to explain them. The browser cancels or invalidates outdated results. The response renders escaped configured terms and evaluation results without echoing the sample.
+
 ## Integrated worker
 
 - A single worker process runs collection, bot long polling, paced delivery and a heartbeat. The PoC and integrated worker share the Bot API transport, price extraction, filters and notification formatting. The worker uses a filesystem lock shared with the diagnostic commands. The web process mounts only the application database directory.

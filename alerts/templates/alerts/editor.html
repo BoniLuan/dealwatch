@@ -31,6 +31,7 @@
       <p data-rule-output></p>
       <p class="rule-conflict field-help" data-rule-conflict hidden role="status"></p>
     </div>
+    {% include "alerts/test_panel.html" %}
     <div class="form-actions">
       <button class="button button--primary" type="submit">{% trans "Salvar alerta" %}</button>
       <a class="button button--outline" href="{% url 'alerts:dashboard' %}" data-close-dialog>{% trans "Cancelar" %}</a>

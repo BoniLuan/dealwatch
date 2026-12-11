@@ -170,7 +170,7 @@ class AlertTests(TestCase):
         self.assertFalse(one.to_filter().matches("split frio 220 V", 199990))
         self.assertEqual(one.rule_terms["required"], ("Ciclo Frío", "220 V"))
         page = self.client.get(url)
-        self.assertContains(page, "<textarea", count=3)
+        self.assertContains(page, 'data-tags=""', count=3)
         self.assertContains(page, 'inputmode="decimal"')
 
     def test_dialog_reuses_validation_and_returns_success_only_after_save(self):
@@ -205,3 +205,10 @@ class AlertTests(TestCase):
         self.assertEqual(
             self.client.get(reverse("alerts:delete", args=[self.foreign_alert.pk]), headers=headers).status_code, 404,
         )
+
+    def test_pause_and_reactivation_messages_have_distinct_action_labels(self):
+        for route, action in (("pause", "paused"), ("activate", "reactivated")):
+            url = reverse(f"alerts:{route}", args=[self.owned_alert.pk])
+            response = self.client.post(url, follow=True)
+            self.assertContains(response, f'data-message-action="{action}"')
+            self.assertContains(response, "data-message-dismiss hidden")

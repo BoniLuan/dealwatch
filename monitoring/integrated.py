@@ -50,6 +50,7 @@ async def run_worker(client, bot, bot_id):
         async with asyncio.TaskGroup() as tasks:
             background = [
                 tasks.create_task(collect_forever(client, db_call)),
+                tasks.create_task(media_forever(client, db_call)),
                 tasks.create_task(poll_bot(bot, db_call)),
                 tasks.create_task(heartbeat(db_call)),
             ]

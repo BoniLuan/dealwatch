@@ -106,6 +106,6 @@ Prepare `.local/data` for the Compose bind mount. Prepare the private Telegram c
 
 Explicitly targeting `worker` with `docker compose run` activates its profile for that invocation. The `dealwatch-dev` project uses its own network and has no host port mappings. To stop its services, use `docker compose --profile telegram stop`.
 
-## 0.3.0 release
+## 0.3 release
 
- Live media is enabled only on the authorized DealWatch Lab source. Synthetic validation passed and the five production samples remain pending.
+ Live media is enabled only on the authorized DealWatch Lab source. The [0.3.1 hotfix](ops/RELEASE-0.3.1.md) records the five production results, the photo queue fix and the remaining live photo-send check.

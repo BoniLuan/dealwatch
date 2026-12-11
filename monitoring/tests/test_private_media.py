@@ -1,3 +1,4 @@
+import asyncio
 from datetime import timedelta
 from io import BytesIO
 import os
@@ -12,16 +13,17 @@ from django.test import SimpleTestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
+from telethon.extensions import BinaryReader
 from telethon.tl.types import (
-    Channel, ChatPhotoEmpty, MessageMediaPhoto, MessageMediaWebPage, Photo, PhotoCachedSize,
-    PhotoSize, PhotoSizeProgressive, WebPageEmpty,
+    Channel, ChatPhotoEmpty, Message, MessageMediaPhoto, MessageMediaWebPage, PeerChannel, Photo, PhotoCachedSize,
+    PhotoSize, PhotoSizeProgressive, PhotoStrippedSize, WebPageEmpty,
 )
 
 from alerts.models import Alert
 from monitoring.bot import DeliveryResult
 from monitoring.collection import persist_page, prepare_page
 from monitoring.delivery import MEDIA_WAIT, claim_next, finish_delivery, send_claimed, start_worker
-from monitoring.integrated import db_call
+from monitoring.integrated import db_call, run_worker
 from monitoring.media_jobs import acquire_one, observe_protection, prune_media, reserve, resume_interrupted
 from monitoring.models import CollectedPublication, Delivery, PublicationPhoto, TelegramLink, TelegramSource
 from monitoring.private_media import (
@@ -108,6 +110,65 @@ class PrivateMediaTests(TransactionTestCase):
     def acquire(self, client):
         return async_to_sync(acquire_one)(client, db_call)
 
+    def test_worker_consumes_queued_telegram_photo_and_sends_it(self):
+        self.source.media_telegram = True
+        self.source.save(update_fields=["media_telegram"])
+        self.other.is_active = False
+        self.other.save(update_fields=["is_active"])
+        fixture = self.message()
+        fixture.media.photo.sizes = [
+            PhotoSize(type="m", w=89, h=72, size=3000),
+            PhotoStrippedSize(type="i", bytes=b"thumbnail"),
+        ]
+        message = Message(
+            id=fixture.id, peer_id=PeerChannel(self.channel.id), date=fixture.date,
+            message=fixture.message, media=fixture.media,
+        )
+        post = BinaryReader(bytes(message)).tgread_object()
+        self.assertIs(post.noforwards, False)
+        telegram = self.fake_client(post)
+        telegram.is_connected = Mock(return_value=True)
+        telegram.disconnect = AsyncMock()
+        bot = Mock()
+        bot.send_photo.return_value = DeliveryResult(Delivery.Status.SENT, message_id=120)
+
+        async def collect(client, db):
+            await db(self.persist, post)
+            await asyncio.Future()
+
+        async def poll(bot, db):
+            await asyncio.Future()
+
+        async def exercise_worker():
+            loop = asyncio.get_running_loop()
+            with (
+                patch("monitoring.integrated.collect_forever", collect),
+                patch("monitoring.integrated.poll_bot", poll),
+                patch.object(loop, "add_signal_handler") as add_handler,
+                patch.object(loop, "remove_signal_handler"),
+            ):
+                worker = asyncio.create_task(run_worker(telegram, bot, 99))
+                try:
+                    deadline = loop.time() + 3
+                    while loop.time() < deadline and not worker.done():
+                        if await db_call(Delivery.objects.filter(status=Delivery.Status.SENT).exists):
+                            break
+                        await asyncio.sleep(0.05)
+                finally:
+                    if add_handler.call_args:
+                        add_handler.call_args.args[1]()
+                    await asyncio.wait_for(worker, timeout=3)
+
+        async_to_sync(exercise_worker)()
+        photo = PublicationPhoto.objects.get()
+        self.assertEqual((photo.state, photo.attempts), (PublicationPhoto.State.READY, 1))
+        self.assertEqual(Delivery.objects.get().bot_message_id, 120)
+        telegram.download_media.assert_awaited_once()
+        self.assertEqual(telegram.download_media.await_args.kwargs["thumb"], "m")
+        telegram.disconnect.assert_awaited_once()
+        bot.send_photo.assert_called_once()
+        bot.send.assert_not_called()
+
     def test_one_job_and_file_for_both_recipients_and_private_view(self):
         post = self.message()
         self.persist(post)
@@ -174,7 +235,6 @@ class PrivateMediaTests(TransactionTestCase):
 
     def test_timeout_quota_invalid_and_absent_storage_leave_telegram_delivery(self):
         async def slow(*args, **kwargs):
-            import asyncio
             await asyncio.sleep(2)
         async def invalid(message, *, file, thumb):
             file.write(b"not an image")

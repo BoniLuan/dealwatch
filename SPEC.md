@@ -1,6 +1,6 @@
 # DealWatch specification
 
-Version: 0.3.0. DealWatch is a personalized deal monitoring and notification platform for personal use and portfolio demonstration.
+Version: 0.3.1. DealWatch is a personalized deal monitoring and notification platform for personal use and portfolio demonstration.
 
 ## Approved product scope
 
@@ -43,7 +43,7 @@ New alerts use flexible matching; existing alerts retain precise matching and te
 
 The integrated worker evaluates monetary candidates in their product block and compares the lowest identifiable purchase total against the cap. Freight, coupons and cashback are separate conditions. Alerts may opt in to unknown or ambiguous prices with a cap. The option defaults off and those matches are labeled as unverified. The tester applies the same strategy. Telegram text uses escaped HTML and inline buttons, subject to the existing publication-link authorization.
 
-The private photo pilot allows one explicitly attached, unprotected photograph on an eligible matched publication. Storage consent and independent display and redistribution consents default off. An eligible image can appear in the recipient's authenticated history and in the existing Telegram delivery. A later image can enrich history while the original delivery remains unchanged. Text, placeholders and existing retention remain available when photos are absent or disabled. Production 0.3.0 has media enabled only for DealWatch Lab. The five live production samples remain pending.
+The private photo pilot allows one explicitly attached, unprotected photograph on an eligible matched publication. Storage consent and independent display and redistribution consents default off. An eligible image can appear in the recipient's authenticated history and in the existing Telegram delivery. A later image can enrich history while the original delivery remains unchanged. Text, placeholders and existing retention remain available when photos are absent or disabled. Production media is enabled only for DealWatch Lab. The five 0.3.0 samples validated matching and text delivery. The [0.3.1 release](ops/RELEASE-0.3.1.md) fixes media consumption and tracks the outstanding live photo send.
 
 ## Candidate sources
 

@@ -16,10 +16,20 @@ LAYOUT_SPACES = str.maketrans(dict.fromkeys(
 DECORATION = re.compile(r"(?![➕➖➗])[\u2600-\u27bf\U0001f300-\U0001faff\ufe0e\ufe0f\u200d]")
 SPLIT_AMOUNT = re.compile(r"(?:\s+|[.,]\s+|\s+[.,]\s*)[0-9]")
 HASHTAG_LINE = re.compile(r"#[\w-]+(?:\s+#[\w-]+)*")
-LINK_LINE = re.compile(r"(?:(?:compre aqui|link)\s*:\s*)?https?://\S+", re.I)
+LINK_LINE = re.compile(r"(?:https?://\S+|(?:compre aqui|link(?: app| pc| do produto)?)\s*:(?:\s*https?://\S+)?)")
+AUXILIARY_LINE = re.compile(
+    r"^(?:apos\s+(?:entrar|abrir|acessar)\b.*\b(?:link|app)\b"
+    r"|(?:abra|acesse)\s+(?:o\s+)?(?:link|app)\b|(?:especificacoes|ficha tecnica)\s*:"
+    r"|[0-9.]+\s+moedas?\s*\Z)"
+)
+PROMOTIONAL_FOOTER = re.compile(r"(?:anuncio\)?|(?:grupo|canal) de ofertas(?:\s*[-–—:].*)?)\Z")
 NUMBER = re.compile(rf"(?<![\w.,+−-]){BRL_NUMBER}(?!\w|[.,][0-9]|\s*%)")
 CURRENCY = re.compile(r"r\$\s*$", re.I)
 INSTALLMENT = re.compile(r"\b([0-9]{1,3})\s*(?:x|×|vezes|parcelas?)(?:\s+de)?\s*[:=-]?\s*$")
+TOTAL_INSTALLMENT_SUFFIX = re.compile(
+    r"^(?:\s+em\s+|\s*[-–—]\s*|\s*\(\s*)(?:(ate)\s+)?"
+    r"([0-9]{1,3})\s*(?:[x×]|parcelas?)\b(?!\s*(?:de\b|por\b|r\$))"
+)
 BARE_LABEL = re.compile(
     r"(?:\bpor\s*:?|\bde\s*:|\b(?:preco(?:\s+(?:atual|promocional|total|no pix))?|"
     r"pix|boleto|cartao|a vista|parcelado|frete|cashback|entrada|sinal)\s*:)\s*$"
@@ -38,12 +48,17 @@ COMMERCIAL_LINE = re.compile(
     r"parcelad|frete\b|cupom\b|cashback\b|entrada\b|sinal\b|ou\b|"
     r"(?:sem|com) juros|valid[oa]\b|oferta\s+valida\b|\+)"
 )
-COUPON_CODE = re.compile(r"\bcupom\s*[: ]\s*([a-z0-9][a-z0-9_-]{2,31})(?![\w-])", re.I)
+COUPON_TOKEN = r"(?![0-9]+\s+(?:moedas?|reais)\b)[a-z0-9][a-z0-9_-]{2,31}(?![\w-])"
+COUPON_CODE = re.compile(rf"\bcupom\s*[: ]\s*({COUPON_TOKEN})", re.I)
+NEXT_COUPON = re.compile(rf"[ \t]*(ou\b|\+)[ \t]*({COUPON_TOKEN})", re.I)
 COMMERCIAL_GAP = re.compile(
     r"(?:(?:no|na|via|em|pelo|pix|boleto|cartao|a|vista|de|entrada|sinal|"
     r"parcelado|parcelada|ou|e|em|com|sem|juros|s|c|vezes|parcelas?)\b|[0-9]{1,3}\s*[x×]|[0-9]{1,3}(?=\s+(?:vezes|parcelas))|[\s+/:|(),•·–—-])*"
 )
-CONDITION_WORDS = {"aplicado", "aplicada", "ativo", "valido", "obrigatorio", "incluso", "desconto"}
+CONDITION_WORDS = {
+    "aplicado", "aplicada", "ativo", "valido", "obrigatorio", "incluso", "desconto",
+    "frete", "cashback", "moeda", "moedas", "pix", "cartao", "boleto",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +74,7 @@ class Candidate:
     promotion: bool = False
     line: int = 0
     linked: bool = True
+    quantity_is_max: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +88,7 @@ class PriceOption:
     interest: str = ""
     coupon: bool = False
     promotion: bool = False
+    quantity_is_max: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,8 +166,9 @@ def _classify(cents, start, end, before, after, line, whole):
 
     if re.match(r"\s*(?:off\b|de desconto\b)", after):
         return Candidate(cents, start, end, "discount", line=line)
-    if re.search(r"\b(?:a partir de|ate|desde|entre|preco inicial)\s*[:=]?\s*$", before) or re.match(
-        r"\s*(?:a|ate|[-–—])\s*(?:r\$\s*)?[0-9]", after
+    schedule = TOTAL_INSTALLMENT_SUFFIX.match(after)
+    if re.search(r"\b(?:a partir de|ate|desde|entre|preco inicial)\s*[:=]?\s*$", before) or (
+        not schedule and re.match(r"\s*(?:a|ate|[-–—])\s*(?:r\$\s*)?[0-9]", after)
     ):
         return Candidate(cents, start, end, "range", line=line)
     if (
@@ -166,7 +184,7 @@ def _classify(cents, start, end, before, after, line, whole):
     if re.search(r"\b(?:preco anterior|antes)\s*:?\s*$", before):
         return Candidate(cents, start, end, "previous", line=line)
     method = _method(before, after)
-    if re.match(r"\s*(?:no\s+)?parcelad[oa]\b", after) or re.search(r"\bparcelad[oa]\s*:?\s*$", before):
+    if schedule or re.match(r"\s*(?:no\s+)?parcelad[oa]\b", after) or re.search(r"\bparcelad[oa]\s*:?\s*$", before):
         method = "installments"
     coupon = bool(re.match(
         r"\s*(?:(?:(?:no|na|via|em|pelo)\s+)?(?:pix|boleto|cartao|a vista|parcelad[oa])\b[\s,]*)?"
@@ -175,8 +193,12 @@ def _classify(cents, start, end, before, after, line, whole):
     ))
     promotion = bool(re.search(r"\b(?:preco )?promocional\s*:?\s*$", before)
                      or re.match(r"\s*promocional\b", after))
-    interest = _interest(after) if method == "installments" else ""
-    return Candidate(cents, start, end, "total", method, interest=interest, coupon=coupon, promotion=promotion, line=line)
+    interest = _interest(after[schedule.end():] if schedule else after) if method == "installments" else ""
+    return Candidate(
+        cents, start, end, "total", method, quantity=int(schedule[2]) if schedule else None,
+        interest=interest, coupon=coupon, promotion=promotion, line=line,
+        quantity_is_max=bool(schedule and schedule[1]),
+    )
 
 
 def _scan_line(text, offset, line):
@@ -261,6 +283,21 @@ def _installment_options(candidates, text):
     return options, incomplete
 
 
+def _coupon_expression(text):
+    code = COUPON_CODE.search(text)
+    if not code or _fold(code[1]) in CONDITION_WORDS:
+        return ""
+    expression = code[1]
+    end = code.end()
+    while extra := NEXT_COUPON.match(text, end):
+        token = extra[2]
+        if _fold(token) in CONDITION_WORDS or not (token.isupper() or any(char.isdigit() for char in token)):
+            break
+        expression += f" {extra[1].lower()} {token}"
+        end = extra.end()
+    return expression
+
+
 def _decision(text, candidates, malformed):
     if malformed or len(candidates) > MAX_CANDIDATES:
         return PriceDecision("ambiguous", reason="invalid_amount")
@@ -268,8 +305,12 @@ def _decision(text, candidates, malformed):
         return PriceDecision("ambiguous", reason="conditional_quantity")
     if any(not item.linked for item in candidates):
         return PriceDecision("ambiguous", reason="multiple_totals")
-    totals = [PriceOption(item.cents, item.method, interest=item.interest, coupon=item.coupon, promotion=item.promotion)
-              for item in candidates if item.kind == "total"]
+    totals = [PriceOption(
+        item.cents, item.method, quantity=item.quantity, interest=item.interest,
+        coupon=item.coupon, promotion=item.promotion, quantity_is_max=item.quantity_is_max,
+    ) for item in candidates if item.kind == "total"]
+    if any(item.quantity is not None and not 1 <= item.quantity <= MAX_INSTALLMENTS for item in totals):
+        return PriceDecision("ambiguous", reason="incomplete_installment")
     installment, incomplete = _installment_options(candidates, text)
     if re.search(r"\b(?:entrada|sinal)\b", _fold(text)) and _unique(candidates, "down_payment") is None and installment:
         return PriceDecision("ambiguous", reason="incomplete_installment")
@@ -288,6 +329,8 @@ def _decision(text, candidates, malformed):
     # An explicit and a calculated total for the same plan can be shown together.
     if installment and explicit_installment:
         plan = installment[0]
+        if any(item.method == "installments" and item.quantity not in (None, plan.quantity) for item in totals):
+            return PriceDecision("ambiguous", reason="incomplete_installment")
         totals = [replace(plan, origin="explicit", interest=item.interest or plan.interest, coupon=item.coupon, promotion=item.promotion)
                   if item.method == "installments" else item for item in totals]
     else:
@@ -306,10 +349,8 @@ def _decision(text, candidates, malformed):
         others = [option for option in others if option.method != "installments"]
         if best.method == "installments":
             return PriceDecision("ambiguous", reason="incomplete_installment")
-    code = COUPON_CODE.search(text)
-    code = code[1] if code and _fold(code[1]) not in CONDITION_WORDS else ""
     return PriceDecision(
-        "identified", best, tuple(others[:3]), coupon_code=code, **extras,
+        "identified", best, tuple(others[:3]), coupon_code=_coupon_expression(text), **extras,
     )
 
 
@@ -323,6 +364,7 @@ def interpret_offers(text):
     candidates = []
     malformed = False
     heading = False
+    after_link = False
     offset = 0
 
     def flush():
@@ -335,18 +377,26 @@ def interpret_offers(text):
         if not line:
             continue
         head = _fold(line).lstrip(" •*-–—(")
-        if HASHTAG_LINE.fullmatch(head) and lines:
+        if LINK_LINE.fullmatch(head):
+            after_link |= any(item.kind in {"total", "installment"} for item in candidates)
+            continue
+        footer = bool(PROMOTIONAL_FOOTER.fullmatch(head))
+        if lines and (HASHTAG_LINE.fullmatch(head) or AUXILIARY_LINE.match(head)):
             original_lines.append(raw.strip())
-            lines.append(line)
-            offset += len(line) + 1
+            lines.append("")
+            offset += 1
             continue
         commercial = bool(COMMERCIAL_LINE.match(head.lstrip("#")))
-        items, invalid = ([], False) if LINK_LINE.fullmatch(head) else _scan_line(line, 0, len(lines))
-        if lines and not commercial and (heading or candidates or malformed):
+        items, invalid = ([], False) if footer else _scan_line(line, 0, 0)
+        # A later price beyond a link could belong to a separate item without a title.
+        price_after_link = after_link and any(item.kind in {"total", "installment"} for item in items)
+        if lines and (price_after_link or (not commercial and (heading or candidates or malformed))):
             flush()
             lines, original_lines, candidates = [], [], []
-            malformed = heading = False
+            malformed = heading = after_link = False
             offset = 0
+        if footer:
+            continue
         line_number = len(lines)
         original_lines.append(raw.strip())
         lines.append(line)
@@ -355,4 +405,4 @@ def interpret_offers(text):
         malformed |= invalid
         heading |= not commercial
     flush()
-    return tuple(blocks) or (Offer(text, PriceDecision()),)
+    return tuple(blocks) or (Offer("", PriceDecision()),)

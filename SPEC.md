@@ -1,6 +1,6 @@
 # DealWatch specification
 
-Version: 0.3.2. DealWatch is a personalized deal monitoring and notification platform for personal use and portfolio demonstration.
+Version: 0.3.3. DealWatch is a personalized deal monitoring and notification platform for personal use and portfolio demonstration.
 
 ## Approved product scope
 

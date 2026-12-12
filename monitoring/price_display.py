@@ -30,7 +30,10 @@ def _option_details(option):
     if option.get("origin") == "calculated":
         details.append("Total calculado pelo DealWatch")
     if option.get("quantity"):
-        installments = f'{option["quantity"]}× de {money(option["installment_cents"])}'
+        prefix = "Até " if option.get("quantity_is_max") else ""
+        installments = f'{prefix}{option["quantity"]}×'
+        if option.get("installment_cents") is not None:
+            installments += f' de {money(option["installment_cents"])}'
         if option.get("interest") == "free":
             installments += " sem juros"
         elif option.get("interest") == "charged":

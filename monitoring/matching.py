@@ -15,7 +15,10 @@ class OfferMatches:
     def prepare(cls, text, *, flexible):
         prepared = prepare_match_text(text, flexible=flexible)
         offers = interpret_offers(text)
-        blocks = tuple(prepare_match_text(offer.text, flexible=flexible) for offer in offers) if len(offers) > 1 else ()
+        # Filtered link and footer text cannot supply positive terms for the offer.
+        blocks = ()
+        if len(offers) > 1 or offers[0].text != text:
+            blocks = tuple(prepare_match_text(offer.text, flexible=flexible) for offer in offers)
         return cls(prepared, offers, blocks)
 
     def select(self, rule):

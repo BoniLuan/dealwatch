@@ -1,6 +1,8 @@
+from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test import Client, TestCase
@@ -135,6 +137,32 @@ class AlertTesterTests(TestCase):
                 self.assertEqual(decision.alternatives[0].quantity, 12)
                 self.assertEqual(decision.alternatives[0].installment_cents, 19500)
                 self.assertFalse(decision.cap_unverified)
+
+    def test_tjg_real_ad_price_cap_parity(self):
+        sample = (Path(settings.BASE_DIR) / "monitoring/tests/fixtures/installment-offer.txt").read_text()
+        alert = Alert.objects.create(
+            owner=self.owner, name="SSD", required_terms="SSD Fanxiang|1 TB",
+            max_price_cents=84400, allow_unconfirmed_price=False,
+        )
+        for cap, matched in ((84399, False), (84400, True), (84401, True)):
+            with self.subTest(cap=cap):
+                alert.max_price_cents = cap
+                alert.save(update_fields=["max_price_cents"])
+                response = self.send(
+                    sample=sample, required_terms=alert.required_terms, alternative_terms="", excluded_terms="",
+                    max_price=f"{cap // 100},{cap % 100:02d}", match_mode="flexible",
+                )
+                self.assertEqual(response.context["evaluation"].matched, matched)
+                self.assertEqual(response.context["price"], "844,00")
+                self.assertContains(response, "9× sem juros")
+                self.assertContains(response, "EXEMPLO1 ou EXEMPLO2 + EXTRA5")
+                decisions = prepare_page([SimpleNamespace(message=sample)])[0][2].get(self.owner.pk, [])
+                self.assertEqual(bool(decisions), matched)
+                if matched:
+                    decision = decisions[0].price
+                    self.assertEqual((decision.cents, decision.selected.quantity), (84400, 9))
+                    self.assertFalse(decision.cap_unverified)
+                    self.assertIsNone(decision.selected.installment_cents)
 
     def test_rejects_empty_sample_invalid_rules_and_input_limits(self):
         for changes in (

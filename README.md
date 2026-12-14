@@ -1,7 +1,5 @@
 # DealWatch
 
-[Public application](https://dealwatch.boniluan.com/)
-
 DealWatch is a personalized deal monitoring and notification platform.
 
 The 0.1.0 foundation includes a Django project, a local SQLite database, a development Compose definition and a Telegram proof of concept. The proof of concept monitors one authorized test channel and sends matching publication metadata to one private test chat. See [SPEC.md](SPEC.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md) for product scope and status.
@@ -107,6 +105,8 @@ Prepare `.local/data` for the Compose bind mount. Prepare the private Telegram c
 Explicitly targeting `worker` with `docker compose run` activates its profile for that invocation. The `dealwatch-dev` project uses its own network and has no host port mappings. To stop its services, use `docker compose --profile telegram stop`.
 
 ## 0.3 release
+
+The 0.3.4 release adds a Brazilian Portuguese [public guide](https://dealwatch.boniluan.com/guia/), with illustrated onboarding and help for alerts, prices, Telegram and history. See 3.4 release record](ops/RELEASE-0.3.4.md).
 
 The [0.3.2 release record](ops/RELEASE-0.3.2.md) documents the pricing, notification and thumbnail refinements, rollout checks and rollback.
 

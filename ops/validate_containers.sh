@@ -44,7 +44,7 @@ mkdir "$scratch/data" "$scratch/telegram" "$scratch/backups" "$scratch/restore"
 python3 -c 'import secrets; print(secrets.token_urlsafe(48))' > "$scratch/synthetic-web-key"
 export DEALWATCH_STORAGE="$scratch/data" DEALWATCH_WEB_SECRET_FILE="$scratch/synthetic-web-key"
 export DEALWATCH_WORKER_PRIVATE="$scratch/telegram"
-export DEALWATCH_UID="$(id -u)" DEALWATCH_GID="$(id -g)" DEALWATCH_IMAGE="${DEALWATCH_IMAGE:-dealwatch:0.3.3}"
+export DEALWATCH_UID="$(id -u)" DEALWATCH_GID="$(id -g)" DEALWATCH_IMAGE="${DEALWATCH_IMAGE:-dealwatch:0.3.4}"
 export DEALWATCH_BOT_USERNAME=DealWatchExampleBot
 export DEALWATCH_ALLOWED_HOSTS="" DEALWATCH_CSRF_TRUSTED_ORIGINS=""
 export DEALWATCH_TRUSTED_PROXY_IPS="" DEALWATCH_HSTS_SECONDS=0
@@ -57,7 +57,7 @@ compose run --rm --no-deps web python manage.py makemigrations --check --dry-run
 
 if [[ "$*" != *"--skip-suite"* ]]; then
     docker run --rm --network none --read-only --tmpfs /tmp:rw,size=32m --memory 640m --cpus .75 \
-    "${DEALWATCH_TEST_IMAGE:-dealwatch:0.3.3-test}" python manage.py test --verbosity 1
+    "${DEALWATCH_TEST_IMAGE:-dealwatch:0.3.4-test}" python manage.py test --verbosity 1
 fi
 docker run --rm --network none "$DEALWATCH_IMAGE" python -m pip --no-cache-dir check
 docker run --rm --network none "$DEALWATCH_IMAGE" python -c \

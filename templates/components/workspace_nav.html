@@ -6,6 +6,7 @@
       <a href="{% url 'monitoring:history' %}"{% if route == "monitoring:history" %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="grid" only %}{% trans "Visão geral" %}</a>
       <a href="{% url 'alerts:dashboard' %}"{% if namespace == "alerts" %} aria-current="{% if route == 'alerts:dashboard' %}page{% else %}location{% endif %}"{% endif %}>{% include "components/icon.html" with name="tag" only %}{% trans "Meus alertas" %}</a>
       <a href="{% url 'monitoring:telegram' %}"{% if route == "monitoring:telegram" %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="send" only %}Telegram</a>
+      <a class="app-guide-link" href="{% url 'guide' %}">{% include "components/icon.html" with name="document" only %}{% trans "Guia de uso" %}</a>
     {% endwith %}
   </nav>
   <div class="app-account">

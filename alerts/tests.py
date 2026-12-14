@@ -146,6 +146,7 @@ class AlertTests(TestCase):
         self.assertContains(page, "Começar do zero")
         self.assertNotContains(page, "Alerta privado")
         self.assertEqual(self.client.get(url, {"modelo": self.foreign_alert.pk}).status_code, 404)
+        self.assertEqual(self.client.post(f"{url}?modelo={self.foreign_alert.pk}", self.form_data()).status_code, 404)
         self.assertEqual(initial["required_terms"], "ciclo frio|split")
         self.assertEqual(initial["max_price"], "0,00")
         self.assertFalse(initial["is_active"])

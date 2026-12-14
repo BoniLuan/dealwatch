@@ -32,6 +32,7 @@
     <nav class="shell top-nav" aria-label="{% trans 'Navegação principal' %}">
       <a class="brand" href="{% url 'home' %}"><img src="{% static 'discovery/logo.svg' %}" alt="DealWatch" width="176" height="44"></a>
       <div class="nav-actions">
+        <a class="public-guide-link" href="{% url 'guide' %}"{% if request.resolver_match.url_name == 'guide' %} aria-current="page"{% endif %}>{% trans "Guia de uso" %}</a>
         {% if user.is_authenticated %}
           {% if user.is_staff %}<a class="text-link admin-link" href="{% url 'admin:index' %}">{% trans "Administração" %}</a>{% endif %}
           <a class="button button--primary button--small nav-alerts" href="{% url 'monitoring:history' %}">{% trans "Abrir painel" %}</a>

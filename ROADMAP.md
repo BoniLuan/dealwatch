@@ -18,6 +18,10 @@ The MVP was completed on 2026-12-10 with the production validation documented in
 
 - Released: select the lowest identifiable purchase total tied to the matched product. Compute installment totals in integer centavos. Display freight separately and avoid automatic deductions from cashback or coupons. Offer a per-alert opt-in to accept unknown or ambiguous prices with a cap, disabled initially. Payment-method preferences are deferred.
 
+## 0.3.4 public user guide
+
+- The public guide at `/guia/` explains onboarding, alert rules, price interpretation, the tester, Telegram messages, history, privacy and feedback in Brazilian Portuguese. Illustrations use fictional examples.
+
 ## Operational follow-ups
 
 ### Before expanding collection

@@ -177,6 +177,17 @@ class LinkingTests(TestCase):
             )
             self.assertEqual(cursor.fetchone()[0], "2026-12-10 01:30:00")
 
+    def test_link_request_cannot_act_for_another_user(self):
+        now = timezone.now()
+        redeem_code(issue_code(self.bob), 43, now)
+        self.client.force_login(self.alice)
+        target = reverse("monitoring:telegram")
+        self.assertContains(self.client.get(target, {"user_id": self.bob.pk}), "Nenhum chat vinculado")
+        response = self.client.post(target, {"user_id": self.bob.pk, "chat_id": 43})
+        self.assertContains(response, "Abrir bot do DealWatch")
+        self.assertIsNone(TelegramLink.objects.get(user=self.alice).chat_id)
+        self.assertEqual(TelegramLink.objects.get(user=self.bob).chat_id, 43)
+
     def test_unlink_cannot_remove_another_users_chat(self):
         redeem_code(issue_code(self.alice), 42, timezone.now())
         redeem_code(issue_code(self.bob), 43, timezone.now())

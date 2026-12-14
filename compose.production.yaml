@@ -1,7 +1,7 @@
 name: dealwatch
 
 x-runtime: &runtime
-  image: "${DEALWATCH_IMAGE:-dealwatch:0.3.3}"
+  image: "${DEALWATCH_IMAGE:-dealwatch:0.3.4}"
   user: "${DEALWATCH_UID:-1000}:${DEALWATCH_GID:-1000}"
   init: true
   read_only: true

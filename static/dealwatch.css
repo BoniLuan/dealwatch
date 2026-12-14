@@ -132,6 +132,17 @@ button { cursor: pointer; }
 }
 .admin-link { color: var(--muted); font-weight: 650; font-size: .9rem; }
 .admin-link:hover { color: var(--primary); text-decoration: underline; }
+.public-guide-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: .3rem;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.public-guide-link:hover, .public-guide-link[aria-current] { color: var(--primary); text-decoration: underline; }
 .site-footer { background: #f7eee4; color: var(--muted); border-block-start: 1px solid var(--line); }
 .footer-inner {
   display: flex;
@@ -509,6 +520,7 @@ button { cursor: pointer; }
   text-decoration: none;
 }
 .app-nav a:hover { background: #faf1e9; }
+.app-nav a.app-guide-link { color: var(--muted); }
 .app-nav a[aria-current] { background: #fbede1; color: #922e12; border-inline-start-color: #b63f18; }
 .app-account {
   margin-block-start: auto;
@@ -651,7 +663,7 @@ button { cursor: pointer; }
   .app-frame { display: block; }
   .app-sidebar { position: static; min-height: auto; padding: .75rem var(--workspace-gutter); display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: .5rem; border: 0; border-bottom: 1px solid var(--line); }
   .app-sidebar .brand { margin: 0; }
-  .app-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .app-nav a { justify-content: center; text-align: center; }
   .app-account { margin: 0; padding: 0; border: 0; justify-content: start; }
 }

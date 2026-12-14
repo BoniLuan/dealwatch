@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Guia de uso | DealWatch{% endblock %}
+{% block metadata %}
+  <meta name="description" content="Aprenda a configurar alertas de ofertas, vincular o Telegram e consultar seu histórico no DealWatch.">
+  <link rel="stylesheet" href="{% static 'discovery/guide.css' %}">
+{% endblock %}
+
+{% block content %}
+  <header class="guide-hero" aria-labelledby="guide-title">
+    <div class="shell guide-intro">
+      <div>
+        <p class="hero-category">{% include "components/icon.html" with name="document" only %}DealWatch {{ documented_version }}</p>
+        <h1 id="guide-title">Guia de uso</h1>
+        <p>Configure seu primeiro alerta, receba ofertas no Telegram e aprenda a refinar suas buscas.</p>
+        <div class="guide-actions">
+          <a class="button button--primary" href="#primeiros-passos">Ver primeiros passos {% include "components/icon.html" with name="chevron" only %}</a>
+          {% if user.is_authenticated %}
+            <a class="button button--outline" href="{% url 'monitoring:history' %}">Abrir painel</a>
+          {% else %}
+            <a class="button button--outline" href="{% url 'login' %}">Acessar minha conta</a>
+          {% endif %}
+        </div>
+      </div>
+      <img class="guide-hero-art" src="{% static 'discovery/history-placeholder.svg' %}" alt="" width="160" height="120">
+    </div>
+  </header>
+
+  <div class="shell guide-layout">
+    <nav class="guide-index" aria-label="Índice do guia">
+      <h2>Neste guia</h2>
+      {% include "guide/index_links.html" %}
+    </nav>
+    <details class="guide-index-mobile surface">
+      <summary>Neste guia</summary>
+      <nav aria-label="Índice do guia">
+        {% include "guide/index_links.html" %}
+      </nav>
+    </details>
+
+    <div class="guide-chapters">
+      <section id="primeiros-passos" aria-labelledby="steps-title">
+        <h2 id="steps-title">Primeiros passos</h2>
+        <ol class="guide-steps">
+          <li class="surface">
+            <span class="icon-tile">{% include "components/icon.html" with name="lock" only %}</span>
+            <h3>Acesse sua conta</h3>
+            <p>Use o usuário e a senha fornecidos pelo administrador. O DealWatch não oferece cadastro público.</p>
+          </li>
+          <li class="surface">
+            <span class="icon-tile icon-tile--telegram">{% include "components/icon.html" with name="send" only %}</span>
+            <h3>Vincule o Telegram</h3>
+            <p>No painel, abra <strong>Telegram</strong> → <strong>Gerar link de vinculação</strong>. Escolha <strong>Abrir bot do DealWatch</strong> e toque em <strong>Iniciar</strong> na conversa privada.</p>
+            <p>O link vale por 10 minutos. Volte ao painel, escolha <strong>Atualizar estado</strong> e procure por <strong>Chat vinculado</strong>.</p>
+          </li>
+          <li class="surface">
+            <span class="icon-tile">{% include "components/icon.html" with name="tag" only %}</span>
+            <h3>Crie seu primeiro alerta</h3>
+            <p>Em <strong>Meus alertas</strong>, escolha <strong>Criar alerta</strong>. Dê um nome, inclua os termos que descrevem o produto e salve com o alerta ativo.</p>
+          </li>
+          <li class="surface">
+            <span class="icon-tile icon-tile--green">{% include "components/icon.html" with name="bell" only %}</span>
+            <h3>Receba e consulte ofertas</h3>
+            <p>Quando uma nova publicação combinar com seu alerta, você poderá receber uma mensagem do bot. Use a <strong>Visão geral</strong> para consultar a oferta e o estado do envio.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="alertas" aria-labelledby="alerts-title">
+        <h2 id="alerts-title">Configurando alertas</h2>
+        <p>Use um <strong>nome</strong> que você reconheça no histórico e nas mensagens. Você precisa de pelo menos um termo obrigatório ou alternativo.</p>
+        <figure class="guide-example surface">
+          <figcaption>Exemplo ilustrativo · SSD para o notebook</figcaption>
+          <dl class="guide-rules">
+            <div><dt>Obrigatórios</dt><dd><span class="guide-tag">SSD</span> <span class="guide-tag">NVMe</span> <span class="guide-tag">1 TB</span><p>Todos devem aparecer na oferta.</p></dd></div>
+            <div><dt>Alternativos</dt><dd><span class="guide-tag">PCIe 4.0</span> <span class="guide-tag">Gen4</span><p>Se você configurar alternativas, pelo menos uma precisa aparecer, além dos obrigatórios.</p></dd></div>
+            <div><dt>Negativos</dt><dd><span class="guide-tag guide-tag--negative">usado</span> <span class="guide-tag guide-tag--negative">recondicionado</span><p>Se qualquer um aparecer, a oferta fica de fora.</p></dd></div>
+            <div><dt>Preço máximo</dt><dd><strong>R$ 450,00</strong><p>O valor exato do teto também é aceito. Você pode deixar o campo vazio.</p></dd></div>
+          </dl>
+        </figure>
+        <ul class="guide-points">
+          <li><strong>Aceitar ofertas sem preço confirmado</strong> é opcional. Com um teto definido, essa opção permite receber uma oferta cujo preço não pôde ser conferido em relação ao limite.</li>
+          <li>Em <strong>Criar alerta</strong>, abra <strong>Começar a partir de um alerta existente</strong> para copiar as regras de um dos seus alertas. Revise os campos, dê um novo nome e salve.</li>
+          <li>Você pode <strong>Editar</strong>, <strong>Pausar</strong>, <strong>Ativar</strong> ou <strong>Excluir</strong> um alerta em <strong>Meus alertas</strong>. Só alertas ativos geram novas notificações.</li>
+        </ul>
+      </section>
+
+      <section id="matching" aria-labelledby="matching-title">
+        <h2 id="matching-title">Matching flexível</h2>
+        <p>Em <strong>Opções avançadas</strong>, escolha como o DealWatch compara seus termos com a publicação.</p>
+        <dl class="guide-modes">
+          <div><dt>Flexível</dt><dd>É o padrão para novos alertas. Reconhece equivalências conhecidas nos termos obrigatórios e alternativos.</dd></div>
+          <div><dt>Preciso</dt><dd>Compara palavras e expressões com menos variações. Ignora diferenças de maiúsculas e acentos.</dd></div>
+        </dl>
+        <figure class="guide-example surface">
+          <figcaption>Equivalências do modo flexível</figcaption>
+          <ul class="guide-equivalences">
+            <li>Ar condicionado <span>·</span> ar-condicionado <span>·</span> arcondicionado</li>
+            <li>Eco Master <span>·</span> Eco-Master <span>·</span> Ecomaster</li>
+            <li>12000 BTUs <span>·</span> 12.000 BTU <span>·</span> 12 mil BTUs</li>
+            <li>SSD 1TB <span>·</span> SSD 1 TB</li>
+          </ul>
+        </figure>
+        <p>Os termos negativos mantêm a comparação conservadora do modo Preciso. O modo Flexível reconhece um conjunto definido de variações. Use o testador para conferir uma grafia específica.</p>
+      </section>
+
+      <section id="precos" aria-labelledby="prices-title">
+        <h2 id="prices-title">Interpretação de preços</h2>
+        <p>O preço máximo é comparado ao <strong>menor total de compra identificado e associado ao produto do alerta</strong>. O DealWatch usa o texto da publicação, inclusive a legenda, e mostra condições identificadas, como pagamento à vista ou no Pix.</p>
+        <figure class="guide-example guide-price-example surface">
+          <figcaption>Exemplo ilustrativo · “R$ 439,99 no Pix ou 10x de R$ 45”</figcaption>
+          <div>
+            <p class="guide-price"><strong>R$ 439,99</strong><span>À vista no Pix · valor comparado com o teto</span></p>
+            <p class="guide-price"><strong>R$ 450,00</strong><span>Total calculado de 10 parcelas de R$ 45,00</span></p>
+          </div>
+        </figure>
+        <ul class="guide-points">
+          <li><strong>Total divulgado.</strong> Em “R$ 844,00 em 9x sem juros”, R$ 844,00 já é o total. O valor de cada parcela fica em aberto.</li>
+          <li><strong>Cupons, frete e cashback.</strong> Aparecem separadamente quando identificados. O DealWatch não presume um desconto nem soma o frete ao preço do produto para comparar com o teto.</li>
+          <li><strong>Preço desconhecido ou ambíguo.</strong> Pode não haver um total no texto, ou pode ser impossível ligá-lo ao produto certo. Se você aceitar ofertas sem preço confirmado, poderá receber um alerta com <strong>Limite não verificado</strong>.</li>
+        </ul>
+        <p class="guide-note">O DealWatch não lê preços que aparecem apenas na foto e não verifica preço, cupom ou disponibilidade diretamente na loja.</p>
+      </section>
+
+      <section id="testador" aria-labelledby="tester-title">
+        <h2 id="tester-title">Testador de alertas</h2>
+        <ol class="guide-points">
+          <li>Ao criar ou editar um alerta, abra <strong>Testar alerta</strong> e cole o texto de uma publicação.</li>
+          <li>Escolha <strong>Executar teste</strong> para conferir os termos encontrados, as equivalências e o resultado do limite de preço.</li>
+          <li>Ajuste os campos, teste de novo e clique em <strong>Salvar alerta</strong> quando estiver satisfeito.</li>
+        </ol>
+        <div class="rule-preview">
+          <h3>Exemplo de resultado</h3>
+          <p><strong>A publicação corresponde ao alerta.</strong> Foram encontrados SSD, NVMe e 1 TB. O preço identificado de R$ 439,99 está dentro do limite de R$ 450,00.</p>
+        </div>
+        <p>O testador usa as regras que estão no formulário. Ele não salva alterações nem envia notificações reais.</p>
+      </section>
+
+      <section id="telegram" aria-labelledby="telegram-title">
+        <h2 id="telegram-title">Notificações Telegram</h2>
+        <p>A mensagem reúne os alertas correspondentes, o preço e as condições encontradas no texto. A foto só acompanha a mensagem quando está disponível e a fonte autoriza seu uso no Telegram.</p>
+        <figure class="guide-message surface">
+          <figcaption>Demonstração ilustrativa de uma mensagem</figcaption>
+          <img src="{% static 'discovery/ssd.svg' %}" alt="Ilustração de um SSD" width="120" height="84" loading="lazy">
+          <div class="guide-message-body">
+            <p><strong><span aria-hidden="true">🏷️ </span>DealWatch | Nova oportunidade</strong></p>
+            <p><span aria-hidden="true">🔔 </span><strong>Alerta:</strong> SSD para o notebook</p>
+            <p><span aria-hidden="true">💰 </span><strong>R$ 439,99</strong><br><span aria-hidden="true">🎟️ </span>Cupom: <code>SSDDEMO</code><br><em>Pix<br><span aria-hidden="true">💳 </span>10× de R$ 45,00<br><span aria-hidden="true">💳 </span>Total calculado: R$ 450,00</em></p>
+            <p><span aria-hidden="true">📢 </span><strong>Fonte:</strong> Canal de exemplo · Publicação #1<br><em>Preço e disponibilidade divulgados pela fonte e não verificados pelo DealWatch.</em></p>
+            <p class="guide-message-actions"><span>Ver publicação</span><span>Abrir DealWatch</span></p>
+          </div>
+        </figure>
+        <p><strong>Ver publicação</strong> aparece quando o link original está disponível e autorizado. <strong>Abrir DealWatch</strong> leva à aplicação.</p>
+      </section>
+
+      <section id="historico" aria-labelledby="history-title">
+        <h2 id="history-title">Histórico</h2>
+        <p>Em <strong>Visão geral</strong>, pesquise pelo nome do alerta, pela fonte ou pelo número da publicação. Use filtros como período, estado e fonte para restringir a lista. Se houver uma miniatura, selecione-a para ampliar.</p>
+        <dl class="guide-rules guide-history">
+          <div><dt>Uma notificação</dt><dd>Escolha <strong>Remover</strong> no cartão e confirme.</dd></div>
+          <div><dt>Várias notificações</dt><dd>Abra <strong>Gerenciar histórico</strong>, marque as notificações ou selecione a página atual e escolha <strong>Remover selecionadas</strong>.</dd></div>
+          <div><dt>Resultados filtrados</dt><dd>Aplique os filtros e use <strong>Remover resultados dos filtros</strong> para as notificações elegíveis em todas as páginas do resultado.</dd></div>
+          <div><dt>Histórico inteiro</dt><dd>Use <strong>Limpar histórico</strong> e confirme. Notificações pendentes ou em envio ficam na lista.</dd></div>
+        </dl>
+        <p class="guide-note">O histórico fica disponível por {{ retention_days }} dias, contados da publicação. Remover um registro só o oculta da sua lista. Isso não apaga a mensagem no Telegram nem provoca reenvio.</p>
+      </section>
+
+      <section id="privacidade" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Privacidade</h2>
+        <p>Seus alertas e seu histórico ficam na sua conta. A vinculação é individual e o mesmo chat privado só pode estar vinculado a uma conta por vez. As fontes são compartilhadas e gerenciadas pelo administrador.</p>
+        <p>Se quiser trocar de chat, escolha <strong>Desvincular Telegram</strong> antes de gerar outro link. Mantenha seu link de vinculação em privado.</p>
+      </section>
+
+      <section id="perguntas" aria-labelledby="faq-title">
+        <h2 id="faq-title">Perguntas frequentes</h2>
+        <div class="guide-faq surface">
+          <details><summary>Por que não recebi uma notificação?</summary><p>Confira se o Telegram está vinculado, se o alerta está ativo e se a publicação é de uma fonte acompanhada. Use o testador para conferir os termos e o limite de preço. Se houver uma entrada no histórico, consulte o estado do envio.</p></details>
+          <details><summary>Por que recebi uma oferta sem preço identificado?</summary><p>Seu alerta pode estar sem teto ou aceitar ofertas sem preço confirmado. Se houver teto e a opção estiver habilitada, o histórico e a mensagem indicam quando o limite não pôde ser verificado.</p></details>
+          <details><summary>Por que algumas notificações não possuem imagens?</summary><p>A publicação pode não ter uma foto disponível, ou a fonte pode não autorizar o uso da imagem. Nesses casos ainda é possível receber a oferta por texto.</p></details>
+          <details><summary>Posso pausar um alerta?</summary><p>Sim. Use <strong>Pausar</strong> em <strong>Meus alertas</strong>. Para voltar a acompanhar novas ofertas, escolha <strong>Ativar</strong>.</p></details>
+          <details><summary>Posso acompanhar mais de um produto?</summary><p>Sim. Crie um alerta para cada produto e use termos e tetos específicos para cada busca.</p></details>
+          <details><summary>Posso excluir meu histórico?</summary><p>Sim. Você pode remover notificações elegíveis em <strong>Gerenciar histórico</strong>. As mensagens que já chegaram ao Telegram permanecem no chat.</p></details>
+          <details><summary>Outros usuários conseguem visualizar meus alertas?</summary><p>Outras contas comuns não têm acesso aos seus alertas nem ao seu histórico.</p></details>
+          <details><summary>O DealWatch acompanha todas as lojas?</summary><p>O DealWatch acompanha publicações das fontes autorizadas configuradas pelo administrador. Não consulta o catálogo das lojas.</p></details>
+          <details><summary>Como reportar uma oferta interpretada incorretamente?</summary><p>Fale com o administrador ou use o grupo de feedback. Inclua, quando puder, o texto original e explique o que esperava ver e o que apareceu.</p></details>
+        </div>
+      </section>
+
+      <section id="feedback" aria-labelledby="feedback-title">
+        <h2 id="feedback-title">Feedback</h2>
+        <p>Ao falar com o administrador ou no grupo de feedback, descreva o <strong>comportamento esperado</strong> e o <strong>comportamento observado</strong>. Se for útil, inclua o texto original da publicação ou uma captura de tela sem dados privados.</p>
+      </section>
+
+      <section id="novidades" aria-labelledby="updates-title">
+        <h2 id="updates-title">Novidades</h2>
+        <dl class="guide-history guide-rules">
+          <div><dt>{{ documented_version }}</dt><dd>Guia público com primeiros passos e exemplos de alertas, preços e notificações.</dd></div>
+          <div><dt>0.3.3</dt><dd>Melhor leitura de totais parcelados e de combinações de cupons em anúncios.</dd></div>
+          <div><dt>0.3</dt><dd>Matching flexível, teste de alertas com preços contextualizados, fotos autorizadas e remoção de notificações no histórico.</dd></div>
+        </dl>
+      </section>
+    </div>
+  </div>
+{% endblock %}

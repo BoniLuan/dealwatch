@@ -1,8 +1,12 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
-from monitoring.models import ChannelProgress, TelegramSource
+from alerts.models import Alert
+from monitoring.models import AlertMatch, ChannelProgress, CollectedPublication, Delivery, TelegramLink, TelegramSource
+from monitoring.policy import RETENTION
 
 User = get_user_model()
 
@@ -139,3 +143,55 @@ class AdminTests(TestCase):
             response = self.client.post(url, {"name": "Outra", "identifier": identifier})
             self.assertIn("identifier", response.context["adminform"].form.errors)
         self.assertEqual(TelegramSource.objects.count(), 1)
+
+
+class PublicGuideTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.reader = User.objects.create_user("private-guide-reader")
+        other = User.objects.create_user("private-guide-other")
+        source = TelegramSource.objects.create(name="Private guide source", identifier="@private_guide_source")
+        publication = CollectedPublication.objects.create(
+            source=source, peer_id=-100123456, message_id=953421, published_at=timezone.now(),
+        )
+        for user, name in ((cls.reader, "Private reader rule"), (other, "Private other rule")):
+            Alert.objects.create(owner=user, name=name, required_terms="private records")
+            delivery = Delivery.objects.create(
+                publication=publication, user=user, link_id_at_match=1, linked_at_match=timezone.now(),
+            )
+            AlertMatch.objects.create(delivery=delivery, name=name, alert_updated_at=timezone.now())
+        TelegramLink.objects.create(user=cls.reader, chat_id=84736502, linked_at=timezone.now())
+
+    def test_guide_is_public_and_uses_the_application_version_and_retention(self):
+        response = self.client.get("/guia/")
+        self.assertContains(response, "Guia de uso")
+        self.assertContains(response, f"DealWatch {settings.DEALWATCH_VERSION}")
+        self.assertContains(response, f"por {RETENTION.days} dias")
+        self.assertContains(response, 'href="#primeiros-passos"')
+        self.assertContains(response, f'href="{reverse("login")}"')
+        self.assertNotContains(response, reverse("alerts:test_rules"))
+
+    def test_landing_login_and_workspace_link_to_the_guide(self):
+        expected_link = f'href="{reverse("guide")}"'
+        for route in ("home", "login"):
+            self.assertContains(self.client.get(reverse(route)), expected_link, count=1)
+        self.client.force_login(self.reader)
+        for route in ("alerts:dashboard", "monitoring:history", "monitoring:telegram"):
+            with self.subTest(route=route):
+                self.assertContains(self.client.get(reverse(route)), expected_link, count=1)
+
+    def test_guide_does_not_disclose_private_data_for_anonymous_or_signed_in_reads(self):
+        for signed_in in (False, True):
+            with self.subTest(signed_in=signed_in):
+                if signed_in:
+                    self.client.force_login(self.reader)
+                with self.assertNumQueries(2 if signed_in else 0):
+                    response = self.client.get(reverse("guide"))
+                for value in (
+                    self.reader.username, "private-guide-other", "Private reader rule", "Private other rule",
+                    "Private guide source", "@private_guide_source", "953421", "84736502",
+                ):
+                    self.assertNotContains(response, value)
+                self.assertIn("no-store", response.headers["Cache-Control"])
+                if signed_in:
+                    self.assertContains(response, f'href="{reverse("monitoring:history")}"')

@@ -1,0 +1,23 @@
+{% extends "admin/change_form.html" %}
+{% load admin_urls i18n %}
+
+{% block breadcrumbs %}
+  <nav class="breadcrumbs" aria-label="{% trans 'Localização' %}">
+    <a href="{% url 'admin:index' %}">{% trans "Visão operacional" %}</a>
+    <span aria-hidden="true"> › </span>
+    {% if has_view_permission %}<a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+    {% else %}{{ opts.verbose_name_plural|capfirst }}{% endif %}
+    <span aria-hidden="true"> › </span>
+    {% if add %}{% trans "Adicionar" %}{% else %}{{ original }}{% endif %}
+  </nav>
+{% endblock %}
+
+{% block submit_buttons_bottom %}
+  {{ block.super }}
+  {% if has_add_permission and add or has_change_permission and not add %}
+    <p class="admin-form-back">
+      {% if has_view_permission %}<a href="{% url opts|admin_urlname:'changelist' %}">{% trans "Cancelar e voltar à lista" %}</a>
+      {% else %}<a href="{% url 'admin:index' %}">{% trans "Cancelar e voltar ao início" %}</a>{% endif %}
+    </p>
+  {% endif %}
+{% endblock %}

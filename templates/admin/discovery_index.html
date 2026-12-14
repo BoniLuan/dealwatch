@@ -16,7 +16,7 @@
       <div class="console-worker-main">
         <span class="console-icon">{% include "components/icon.html" with name="radar" only %}</span>
         <div>
-          <h2 id="worker-title">Worker</h2>
+          <h2 id="worker-title">{% trans "Serviço de monitoramento" %}</h2>
           <p class="admin-state admin-state--{{ worker.tone }}">{{ worker.state }}</p>
         </div>
       </div>
@@ -46,9 +46,11 @@
         {% endif %}
         {% if delivery_totals %}
           <div><dt>{% trans "Entregas pendentes" %}</dt><dd>{{ delivery_totals.pending }}</dd></div>
-          <div{% if delivery_totals.failed %} class="metric-error"{% endif %}><dt>{% trans "Entregas com falha" %}</dt><dd>{{ delivery_totals.failed }}</dd></div>
+          <div><dt>{% trans "Enviadas em 7 dias" %}</dt><dd>{{ delivery_totals.sent }}</dd></div>
+          <div{% if delivery_totals.failed %} class="metric-error"{% endif %}><dt>{% trans "Falhas ou envios incertos em 7 dias" %}</dt><dd>{{ delivery_totals.failed }}</dd></div>
         {% endif %}
         {% if active_users != None %}<div><dt>{% trans "Usuários ativos" %}</dt><dd>{{ active_users }}</dd></div>{% endif %}
+        {% if linked_users != None %}<div><dt>{% trans "Usuários ativos com Telegram" %}</dt><dd>{{ linked_users }}</dd></div>{% endif %}
         {% if active_alerts != None %}<div><dt>{% trans "Alertas ativos" %}</dt><dd>{{ active_alerts }}</dd></div>{% endif %}
       </dl>
     </section>
@@ -97,6 +99,23 @@
       {% else %}
         <p class="console-empty">{% trans "Nenhuma fonte cadastrada." %}</p>
       {% endif %}
+    </section>
+  {% endif %}
+
+  {% if delivery_totals %}
+    <section class="console-panel console-recent" aria-labelledby="recent-deliveries-title">
+      <div class="console-panel-heading">
+        <h2 id="recent-deliveries-title">{% trans "Entregas recentes" %}</h2>
+        <a class="console-link" href="{% url 'admin:monitoring_delivery_changelist' %}">{% trans "Ver entregas" %}{% include "components/icon.html" with name="arrow" only %}</a>
+      </div>
+      {% if recent_deliveries %}
+        <ul>
+          {% for delivery in recent_deliveries %}<li>
+            <span class="admin-state admin-state--{{ delivery.status }}">{{ delivery.get_status_display }}</span>
+            <time datetime="{{ delivery.created_at|date:'c' }}">{{ delivery.created_at|date:'d/m/Y H:i' }}</time>
+          </li>{% endfor %}
+        </ul>
+      {% else %}<p class="console-empty">{% trans "Nenhuma entrega nos últimos sete dias." %}</p>{% endif %}
     </section>
   {% endif %}
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}Telegram | DealWatch{% endblock %}
 {% block workspace %}
@@ -12,13 +12,20 @@
       <span class="icon-tile">{% include "components/icon.html" with name="send" only %}</span>
       {% if linked %}
         <h2 id="link-title">{% trans "Chat vinculado" %}</h2>
-        <p>{% trans "Para trocar de chat, desvincule primeiro o chat atual." %}</p>
+        <p>{% trans "Seu vínculo está cadastrado. Você pode pedir uma mensagem para conferir o envio ao seu chat." %}</p>
+        <div class="rule-preview" role="status" data-telegram-check>
+          {% include "monitoring/check_status.html" %}
+        </div>
         <div class="form-actions">
+          <form action="{% url 'monitoring:telegram_test' %}" method="post">
+            {% csrf_token %}
+            <button class="button button--primary" type="submit">{% trans "Testar conexão" %}</button>
+          </form>
           <a class="button button--outline button--delete" href="{% url 'monitoring:unlink' %}" data-open-dialog="confirm">{% trans "Desvincular Telegram" %}</a>
         </div>
       {% elif link_url %}
         <h2 id="link-title">{% trans "Confirme no Telegram" %}</h2>
-        <p>{% trans "Abra o bot e toque em Iniciar no chat privado. O link vale por 10 minutos. Depois, volte a esta página para conferir o estado." %}</p>
+        <p>{% trans "Abra o bot e toque em Iniciar no chat privado. O link vale por 10 minutos. Aguarde a resposta do bot e volte a esta página para conferir o estado." %}</p>
         <div class="form-actions">
           <a class="button button--primary" href="{{ link_url }}" rel="noreferrer" referrerpolicy="no-referrer">{% trans "Abrir bot do DealWatch" %}</a>
           <a class="button button--outline" href="{% url 'monitoring:telegram' %}">{% trans "Atualizar estado" %}</a>
@@ -37,4 +44,7 @@
       {% endif %}
     </section>
   </section>
+{% endblock %}
+{% block scripts %}
+  {% if check_state == 'pending' or check_state == 'sending' %}<script type="module" src="{% static 'discovery/telegram-check.js' %}"></script>{% endif %}
 {% endblock %}

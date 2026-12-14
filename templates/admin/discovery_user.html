@@ -1,0 +1,21 @@
+{% extends "admin/discovery_form.html" %}
+{% load admin_urls i18n %}
+
+{% block field_sets %}
+  {% for fieldset in adminform %}
+    {% include "admin/includes/fieldset.html" with heading_level=2 prefix="fieldset" id_prefix=0 id_suffix=forloop.counter0 %}
+    {% if forloop.first and original %}
+      <section class="admin-password-panel" aria-labelledby="admin-password-title">
+        <div>
+          <h2 id="admin-password-title">{% trans "Senha" %}</h2>
+          <p>{% if original.has_usable_password %}{% trans "Senha configurada" %}{% else %}{% trans "Senha não utilizável" %}{% endif %}</p>
+        </div>
+        {% if has_change_permission %}
+          <a class="button" href="{% url 'admin:auth_user_password_change' original.pk|admin_urlquote %}">
+            {% include "components/icon.html" with name="lock" only %}{% trans "Redefinir senha" %}
+          </a>
+        {% endif %}
+      </section>
+    {% endif %}
+  {% endfor %}
+{% endblock %}

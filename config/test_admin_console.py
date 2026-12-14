@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Permission
 from django.db import connection
 from django.test import TestCase
@@ -9,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from alerts.models import Alert
-from monitoring.models import CollectedPublication, Delivery, TelegramSource, WorkerState
+from monitoring.models import CollectedPublication, Delivery, TelegramLink, TelegramSource, WorkerState
 from monitoring.policy import POLL_SECONDS
 
 
@@ -21,6 +22,7 @@ class DiscoveryAdminTests(TestCase):
         cls.reader = users.create_user("console-reader")
         cls.staff = users.create_user("console-staff", is_staff=True)
         now = timezone.now()
+        TelegramLink.objects.create(user=cls.reader, chat_id=999993, linked_at=now)
         cls.source = TelegramSource.objects.create(
             name="Fonte sintética visível", identifier="@synthetic_hidden_id", is_authorized=True,
             peer_id=-100234, cursor=15, last_success_at=now - timedelta(minutes=3), last_failure_at=now,
@@ -56,7 +58,7 @@ class DiscoveryAdminTests(TestCase):
         self.assertContains(response, "Operacional")
         self.assertContains(response, "Última falha registrada")
         self.assertEqual(response.context["source_totals"], {"eligible": 2, "issues": 1})
-        self.assertEqual(response.context["delivery_totals"], {"pending": 1, "failed": 1})
+        self.assertEqual(response.context["delivery_totals"], {"pending": 1, "failed": 1, "sent": 0})
         self.assertEqual(response.context["active_users"], 3)
         self.assertEqual(response.context["active_alerts"], 1)
         self.assertContains(response, reverse("monitoring:history"))
@@ -64,12 +66,14 @@ class DiscoveryAdminTests(TestCase):
             [(str(group["name"]), [str(item["name"]) for item in group["models"]])
              for group in response.context["discovery_groups"]],
             [
-                ("Monitoramento", ["Fontes do Telegram", "Alertas", "Estado do worker"]),
-                ("Processamento", ["Publicações", "Entregas"]),
-                ("Acesso e segurança", ["Usuários", "Grupos e permissões"]),
+                ("Usuários", ["Contas"]),
+                ("Monitoramento", ["Fontes do Telegram", "Alertas", "Publicações"]),
+                ("Notificações", ["Entregas"]),
+                ("Operações", ["Saúde da operação"]),
+                ("Configurações", ["Grupos e permissões"]),
             ],
         )
-        for private in ("@synthetic_hidden_id", "999991", "999992", "Termo de uso pessoal", "Falha sintética"):
+        for private in ("@synthetic_hidden_id", "999991", "999992", "999993", "Termo de uso pessoal", "Falha sintética"):
             self.assertNotContains(response, private)
 
     def test_worker_heartbeat_handles_late_and_missing_without_using_failure_as_liveness(self):
@@ -142,3 +146,53 @@ class DiscoveryAdminTests(TestCase):
         self.assertEqual(len(response.context["sources"]), 6)
         self.assertEqual(len(more), len(small))
         self.assertLessEqual(len(more), 9)
+
+    def test_user_list_paginates_and_respects_permissions_for_related_metrics(self):
+        get_user_model().objects.bulk_create([get_user_model()(username=f"test-user-{i}") for i in range(40)])
+        self.grant("view_user")
+        url = reverse("admin:auth_user_changelist")
+        first = self.client.get(url)
+        self.assertEqual(len(first.context["cl"].result_list), 25)
+        self.assertEqual(len(self.client.get(url, {"p": 2}).context["cl"].result_list), 18)
+        self.assertNotContains(first, "Telegram vinculado")
+        self.assertNotContains(self.client.get(reverse("admin:index")), "Usuários ativos com Telegram")
+        self.grant("view_user", "view_telegramlink", "view_alert")
+        response = self.client.get(url, {"q": self.reader.username})
+        self.assertContains(response, "Telegram vinculado")
+        self.assertNotContains(response, "999993")
+        result = response.context["cl"].result_list[0]
+        self.assertTrue(result.has_telegram)
+        self.assertEqual(result.alert_total, 1)
+        self.assertEqual(self.client.get(reverse("admin:index")).context["linked_users"], 1)
+
+    def test_password_details_are_hidden_and_native_reset_keeps_authorization_and_csrf(self):
+        raw = "only-for-the-synthetic-test"
+        user = self.reader
+        user.password = make_password(raw, salt="privatesaltyvalue")
+        user.save(update_fields=["password"])
+        detail = reverse("admin:auth_user_change", args=[user.pk])
+        reset = reverse("admin:auth_user_password_change", args=[user.pk])
+        self.grant("view_user")
+        page = self.client.get(detail)
+        self.assertContains(page, "Senha configurada")
+        self.assertNotContains(page, reset)
+        self.assertEqual(self.client.get(reset).status_code, 403)
+        from django.test import Client
+
+        admin = Client(enforce_csrf_checks=True)
+        admin.force_login(self.admin)
+        page = admin.get(detail)
+        self.assertContains(page, "Redefinir senha")
+        self.assertContains(page, reset)
+        for secret in (raw, user.password, "privatesaltyvalue", "pbkdf2_sha256"):
+            self.assertNotContains(page, secret)
+        self.assertEqual(admin.get(reset).status_code, 200)
+        form = {"password1": "synthetic-replacement-481!", "password2": "synthetic-replacement-481!", "usable_password": "true"}
+        self.assertEqual(admin.post(reset, form).status_code, 403)
+        form["csrfmiddlewaretoken"] = admin.cookies["csrftoken"].value
+        self.assertRedirects(admin.post(reset, form), detail)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(form["password1"]))
+        user.set_unusable_password()
+        user.save(update_fields=["password"])
+        self.assertContains(admin.get(detail), "Senha não utilizável")

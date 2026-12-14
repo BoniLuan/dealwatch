@@ -21,6 +21,7 @@ from django.views.generic import ListView
 from alerts.models import Alert
 from config.fragments import dialog_redirect, wants_fragment
 
+from .bot_control import check_state, request_check
 from .forms import HistoryFilters
 from .history import (
     CONFIRM_MAX_AGE, CONFIRM_SALT, PAGE_SIZE, confirmed_ids, eligible_at,
@@ -41,12 +42,31 @@ def telegram_settings(request):
         code = issue_code(request.user)
         if code:
             url = f"https://t.me/{username}?start={code}"
-    linked = TelegramLink.objects.filter(user=request.user, chat_id__isnull=False).exists()
+    link_id = TelegramLink.objects.filter(
+        user=request.user, chat_id__isnull=False,
+    ).values_list("pk", flat=True).first()
+    linked = link_id is not None
     if request.method == "POST" and not url and not linked:
         messages.error(request, _("Não foi possível gerar o link de vinculação."))
-    return render(request, "monitoring/settings.html", {
+    template = "monitoring/settings.html"
+    if request.method == "GET" and wants_fragment(request, "telegram-check"):
+        template = "monitoring/check_status.html"
+    return render(request, template, {
         "bot_available": bot_available, "linked": linked, "link_url": url,
+        "check_state": check_state(request.user, link_id, timezone.now()),
     })
+
+
+@login_required
+@never_cache
+@require_http_methods(["POST"])
+def telegram_test(request):
+    result = request_check(request.user, timezone.now())
+    if result == "unlinked":
+        messages.warning(request, _("Vincule um chat para testar a conexão."))
+    elif result == "limited":
+        messages.info(request, _("Aguarde o resultado ou tente novamente em instantes."))
+    return redirect("monitoring:telegram")
 
 
 @login_required

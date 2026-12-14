@@ -162,3 +162,19 @@ class TelegramBot:
             if type(result.get("id")) is int and isinstance(result.get("username"), str):
                 return result["id"], result["username"]
         return None
+
+    def sync_private_commands(self, commands):
+        scope = {"scope": {"type": "all_private_chats"}}
+        expected = [{"command": name, "description": description} for name, description in commands]
+
+        def can_verify():
+            code, body = self._request("getMyCommands", scope)
+            if code == 200 and body and body.get("ok") is True and isinstance(body.get("result"), list):
+                return body.get("result") == expected
+            return None
+
+        matches = can_verify()
+        if matches is not False:
+            return matches is True
+        code, body = self._request("setMyCommands", {**scope, "commands": expected})
+        return bool(code == 200 and body and body.get("ok") is True and body.get("result") is True and can_verify())

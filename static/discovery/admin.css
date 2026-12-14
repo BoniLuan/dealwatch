@@ -68,7 +68,8 @@ body { font-size: .9375rem; line-height: 1.55; }
 #user-tools .admin-username { color: #ffd0b7; font-weight: 700; }
 #header .theme-toggle { min-inline-size: 2.75rem; min-block-size: 2.75rem; justify-content: center; margin: 0; }
 #header #logout-form button { color: #f5f5f5; }
-div.breadcrumbs { padding: .7rem clamp(1rem, 3vw, 2.5rem); border-block-end: 1px solid var(--hairline-color); font-size: .875rem; line-height: 1.45; }
+.breadcrumbs { padding: .7rem clamp(1rem, 3vw, 2.5rem); border-block-end: 1px solid var(--hairline-color); font-size: .875rem; line-height: 1.45; }
+nav.breadcrumbs { background: var(--breadcrumbs-bg); color: var(--breadcrumbs-fg); }
 
 .discovery-admin-nav {
   flex: 0 0 clamp(13.5rem, 20vw, 16rem);
@@ -287,4 +288,115 @@ ul.messagelist li { border-radius: .45rem; color: var(--body-fg); }
   .console-table tbody th a { display: flex; align-items: center; min-height: 2.75rem; font-size: .98rem; }
   .console-table td time { white-space: normal; }
   .console-cell-label { display: block; color: var(--body-quiet-color); font-size: .78rem; font-weight: 650; }
+}
+
+/* Workspace panels, list controls and account security */
+#content { max-width: 100rem; margin-inline: auto; }
+.discovery-index #content { max-width: 87rem; }
+.change-form #content-main { max-width: 67rem; }
+.discovery-admin-nav { padding-block-start: 1.25rem; }
+.discovery-admin-nav nav { gap: .85rem; }
+.admin-nav-group h2 {
+  color: var(--body-quiet-color);
+  font-size: .78rem;
+  font-weight: 730;
+  letter-spacing: .035em;
+}
+.discovery-admin-nav .admin-nav-home { background: var(--console-surface); }
+.discovery-admin-nav .admin-nav-home[aria-current] { background: var(--console-soft); }
+
+.console-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.admin-form-back { text-align: end; }
+.admin-form-back a { display: inline-flex; align-items: center; min-height: var(--console-control-height); }
+.console-metrics > div { display: flex; flex-direction: column; gap: .25rem; justify-content: space-between; }
+.console-metrics dd { margin-block-start: .3rem; }
+.console-recent { margin-block-start: 1.15rem; }
+.console-recent ul { margin: 0; padding: 0; list-style: none; }
+.console-recent li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .3rem 1rem;
+  border-block-start: 1px solid var(--hairline-color);
+  padding: .65rem 1.1rem;
+}
+.console-recent time { color: var(--body-quiet-color); font-variant-numeric: tabular-nums; }
+
+#content #changelist.module { border: 0; background: transparent; }
+#content .changelist-form-container { display: flex; flex-direction: column; gap: .7rem; }
+#content #changelist-form { border: 1px solid var(--hairline-color); border-radius: .7rem; background: var(--console-surface); }
+#content .results { border-radius: .7rem .7rem 0 0; }
+#content .results thead th { background: var(--darkened-bg); color: var(--body-medium-color); }
+#content .results tbody tr:hover { background: var(--selected-bg); }
+#content .results :is(th, td) { border-block-color: var(--hairline-color); vertical-align: middle; }
+#content .results :is(th, td) a { text-underline-offset: .2em; }
+#content #toolbar { margin-block: 0; }
+#content #toolbar #searchbar { max-width: 37rem; }
+#content #changelist-filter {
+  min-width: min(100%, 13rem);
+  padding: .25rem;
+  align-self: start;
+}
+.admin-filters { flex: 0 0 clamp(12rem, 21vw, 15rem); align-self: start; }
+.admin-filters > summary { display: none; }
+#content .admin-filters #changelist-filter { width: auto; min-width: 0; flex: initial; margin: 0; }
+#content #changelist-filter h2 { margin-block-start: 0; border-radius: .45rem; background: var(--darkened-bg); color: var(--body-loud-color); }
+#content #changelist-filter :is(a, details > summary) { min-block-size: 2rem; }
+#content .paginator { min-block-size: var(--console-control-height); padding: .65rem .9rem; border-radius: 0 0 .7rem .7rem; }
+#content .paginator a, #content .paginator .this-page { display: inline-flex; align-items: center; min-width: 2rem; justify-content: center; }
+.admin-list-empty { display: grid; justify-items: center; gap: .55rem; padding: 2.3rem 1.1rem; text-align: center; color: var(--body-quiet-color); }
+
+#content .aligned .form-row { display: block; }
+#content .form-row :is(.vTextField, textarea) { width: min(100%, 39rem); }
+#content .form-row :is(input, textarea, select) { accent-color: var(--console-accent); }
+#content .form-row textarea { min-height: 6rem; resize: vertical; }
+#content .aligned .help { margin-block-start: .25rem; }
+#content .form-row.errors { background: var(--message-error-bg); }
+#content .submit-row a.deletelink { margin-inline-start: auto; }
+#content .submit-row a.deletelink, #content .submit-row a.closelink { height: auto; }
+.admin-password-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: .85rem 1.1rem;
+  margin-block: .9rem;
+  background: var(--console-surface);
+  border: 1px solid var(--hairline-color);
+  border-radius: .7rem;
+}
+.admin-password-panel h2 { margin: 0; font-size: 1.05rem; }
+.admin-password-panel p { margin: .15rem 0 0; color: var(--body-quiet-color); }
+#content .admin-password-panel a.button { display: inline-flex; align-items: center; gap: .55rem; }
+#content .password-change form { max-width: 55rem; }
+
+@media (min-width: 72rem) {
+  .console-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 62rem) {
+  .discovery-admin-nav { padding-block-start: .35rem; }
+  #content #changelist-filter { align-self: stretch; }
+}
+@media (max-width: 51.25rem) {
+  #content #changelist { flex-direction: column; gap: .55rem; }
+  .admin-filters { order: -1; align-self: stretch; flex: none; margin-block-end: .25rem; }
+  .admin-filters > summary {
+    display: list-item;
+    min-height: var(--console-control-height);
+    padding: .6rem .8rem;
+    border: 1px solid var(--hairline-color);
+    border-radius: .55rem;
+    background: var(--console-surface);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #content .admin-filters #changelist-filter { margin-block-start: .4rem; }
+}
+@media (max-width: 48rem) {
+  .console-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #content .submit-row a.deletelink { margin-inline-start: 0; }
+  #content .aligned .help { margin-inline-start: 0; }
+  #content .aligned .form-row input { margin-inline-start: 0; }
 }

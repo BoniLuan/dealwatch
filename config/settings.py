@@ -4,7 +4,7 @@ from pathlib import Path
 from django.core.management.utils import get_random_secret_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DEALWATCH_VERSION = "0.3.4"
+DEALWATCH_VERSION = "0.4.0"
 DATA_DIR = Path(os.environ.get("DEALWATCH_DATA_DIR") or BASE_DIR / ".local" / "data")
 TELEGRAM_DIR = BASE_DIR / ".local" / "telegram"
 PRIVATE_MEDIA_DIR = Path(os.environ.get("DEALWATCH_MEDIA_DIR") or BASE_DIR / ".local" / "media")

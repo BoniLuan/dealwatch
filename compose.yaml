@@ -4,7 +4,7 @@ x-dealwatch: &dealwatch
   build:
     context: .
     target: test
-  image: dealwatch-dev:0.3.4
+  image: dealwatch-dev:0.4.0
   user: "${DEALWATCH_UID:-1000}:${DEALWATCH_GID:-1000}"
   environment:
     DEALWATCH_BOT_USERNAME: "${DEALWATCH_BOT_USERNAME:-DealWatchExampleBot}"

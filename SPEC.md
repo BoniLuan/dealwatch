@@ -1,10 +1,11 @@
 # DealWatch specification
 
-Version: 0.3.4. DealWatch is a personalized deal monitoring and notification platform in beta with an initial group of users.
+Version: 0.4.0. DealWatch is a personalized deal monitoring and notification platform in beta with an initial group of users.
 
 ## Approved product scope
 
 - A public introduction and illustrated user guide, and a private area with login and logout. An administrator creates users and manages sources. Each user owns their alerts, preferences, Telegram link and history.
+- The Telegram bot confirms private linking and answers status, test and help commands. A linked user can request one connection check at a time from the portal, with results kept apart from offer history.
 - Alerts support creation, editing, deletion, pausing, all required terms, any alternative term, forbidden terms and an optional maximum price. Product types, model names and target prices come from configuration.
 - Collect new publications using Telethon and send alerts through Telegram Bot API. Maintain basic match and delivery history, prevent duplicate delivery and report worker health.
 - Limit recovery to the latest six hours. Retain notification history for 90 days. Record ambiguous delivery outcomes without an automatic retry.

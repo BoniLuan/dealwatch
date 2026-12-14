@@ -4,8 +4,9 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
-from config.admin_models import OperationalReadOnlyAdmin
+from config.admin_models import DiscoveryListAdmin, OperationalReadOnlyAdmin
 
+from .filters import format_brl
 from .models import CollectedPublication, Delivery, TelegramSource, WorkerState
 
 SOURCE_HEALTH = (
@@ -14,10 +15,12 @@ SOURCE_HEALTH = (
 
 
 @admin.register(TelegramSource)
-class TelegramSourceAdmin(admin.ModelAdmin):
+class TelegramSourceAdmin(DiscoveryListAdmin):
     list_display = ("name", "identifier", "is_active", "is_authorized", "last_success_at", "last_failure_at")
     list_filter = ("is_active", "is_authorized")
     search_fields = ("name", "identifier")
+    search_help_text = _("Busque pelo nome ou endereço do canal.")
+    ordering = ("name", "pk")
     readonly_fields = SOURCE_HEALTH
     fieldsets = (
         (None, {"fields": ("name", "identifier", "is_active", "is_authorized", "allow_public_links")}),
@@ -25,7 +28,7 @@ class TelegramSourceAdmin(admin.ModelAdmin):
             "fields": ("media_storage", "media_history", "media_telegram"),
             "description": _("Ative somente os usos de mídia expressamente autorizados para esta fonte."),
         }),
-        (_("Coleta"), {"fields": SOURCE_HEALTH}),
+        (_("Diagnóstico da coleta"), {"fields": SOURCE_HEALTH, "classes": ("collapse",)}),
     )
 
     def get_readonly_fields(self, request, obj=None):
@@ -93,7 +96,8 @@ class DeliveryAdmin(OperationalReadOnlyAdmin):
     list_display = ("state", "created_at", "updated_at")
     fields = ("state", "created_at", "updated_at", "reason", "error_code")
     readonly_fields = fields
-    list_filter = ("status",)
+    list_filter = ("status", "created_at")
+    search_fields = ("reason",)
     ordering = ("-created_at", "-pk")
 
     @admin.display(description=_("Estado"), ordering="status")
@@ -103,11 +107,16 @@ class DeliveryAdmin(OperationalReadOnlyAdmin):
 
 @admin.register(CollectedPublication)
 class CollectedPublicationAdmin(OperationalReadOnlyAdmin):
-    list_display = ("message_id", "published_at", "price_cents")
+    list_display = ("message_id", "published_at", "price_display")
     fields = list_display
     readonly_fields = (*fields, "source")
     search_fields = ("=message_id",)
+    list_filter = ("published_at",)
     ordering = ("-published_at", "-pk")
+
+    @admin.display(description=_("Preço informado"), ordering="price_cents", empty_value="—")
+    def price_display(self, obj):
+        return f"R$ {format_brl(obj.price_cents)}" if obj.price_cents is not None else None
 
     def can_view_source(self, request):
         return self.admin_site.get_model_admin(TelegramSource).has_view_or_change_permission(request)

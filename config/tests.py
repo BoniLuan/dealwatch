@@ -167,6 +167,8 @@ class PublicGuideTests(TestCase):
         self.assertContains(response, "Guia de uso")
         self.assertContains(response, f"DealWatch {settings.DEALWATCH_VERSION}")
         self.assertContains(response, f"por {RETENTION.days} dias")
+        for topic in ("/start", "/status", "/teste", "/ajuda", "Testar conexão", "Comunicação confirmada"):
+            self.assertContains(response, topic)
         self.assertContains(response, 'href="#primeiros-passos"')
         self.assertContains(response, f'href="{reverse("login")}"')
         self.assertNotContains(response, reverse("alerts:test_rules"))

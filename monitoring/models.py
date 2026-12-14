@@ -106,6 +106,32 @@ class TelegramLink(models.Model):
     expires_at = models.DateTimeField(null=True)
 
 
+class UsedLinkCode(models.Model):
+    digest = models.CharField(max_length=64, primary_key=True)
+    expires_at = models.DateTimeField(db_index=True)
+
+
+class TelegramConnectionCheck(models.Model):
+    class State(models.TextChoices):
+        PENDING = "pending"
+        SENDING = "sending"
+        SENT = "sent"
+        BLOCKED = "blocked"
+        FAILED = "failed"
+        UNCERTAIN = "uncertain"
+        EXPIRED = "expired"
+
+    # A short-lived request follows the exact link, never the account's next chat.
+    # No foreign key is needed for this disposable record or for code-only rollback.
+    user_id = models.PositiveBigIntegerField(primary_key=True, serialize=False)
+    link_id = models.PositiveBigIntegerField()
+    requested_at = models.DateTimeField()
+    state = models.CharField(max_length=10, choices=State)
+
+    class Meta:
+        indexes = [models.Index(fields=["state", "requested_at"])]
+
+
 class CollectedPublication(models.Model):
     source = models.ForeignKey(TelegramSource, on_delete=models.PROTECT)
     peer_id = models.BigIntegerField()

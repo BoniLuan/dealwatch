@@ -52,7 +52,7 @@
             <span class="icon-tile icon-tile--telegram">{% include "components/icon.html" with name="send" only %}</span>
             <h3>Vincule o Telegram</h3>
             <p>No painel, abra <strong>Telegram</strong> → <strong>Gerar link de vinculação</strong>. Escolha <strong>Abrir bot do DealWatch</strong> e toque em <strong>Iniciar</strong> na conversa privada.</p>
-            <p>O link vale por 10 minutos. Volte ao painel, escolha <strong>Atualizar estado</strong> e procure por <strong>Chat vinculado</strong>.</p>
+            <p>O bot confirma a vinculação no chat. Volte ao painel e escolha <strong>Atualizar estado</strong> para conferir <strong>Chat vinculado</strong>. Se o link de 10 minutos expirar ou já tiver sido usado, confira o vínculo ou gere outro no portal.</p>
           </li>
           <li class="surface">
             <span class="icon-tile">{% include "components/icon.html" with name="tag" only %}</span>
@@ -139,6 +139,15 @@
 
       <section id="telegram" aria-labelledby="telegram-title">
         <h2 id="telegram-title">Notificações Telegram</h2>
+        <h3>Conferir a conexão</h3>
+        <dl class="guide-rules guide-history">
+          <div><dt><code>/start</code></dt><dd>Inicie a conversa. Se chegou pelo link do portal, o bot confirma o vínculo ou explica por que precisa de um novo link. O comando sozinho não troca o vínculo.</dd></div>
+          <div><dt><code>/status</code></dt><dd>Confira se este chat está vinculado.</dd></div>
+          <div><dt><code>/teste</code></dt><dd>Receba uma resposta de teste no chat privado do bot.</dd></div>
+          <div><dt><code>/ajuda</code></dt><dd>Veja os primeiros passos e abra este guia.</dd></div>
+        </dl>
+        <p>Se o vínculo estiver cadastrado, use <strong>Telegram → Testar conexão</strong> no portal. Quando o Telegram confirma o envio, a página mostra <strong>Comunicação confirmada</strong>. O teste não indica leitura da mensagem nem confirma o funcionamento da coleta de ofertas.</p>
+        <p>Se o envio for recusado, confira se o bot está bloqueado. Se o resultado ficar incerto, confira a conversa antes de pedir novo teste. É preciso aguardar entre tentativas.</p>
         <p>A mensagem reúne os alertas correspondentes, o preço e as condições encontradas no texto. A foto só acompanha a mensagem quando está disponível e a fonte autoriza seu uso no Telegram.</p>
         <figure class="guide-message surface">
           <figcaption>Demonstração ilustrativa de uma mensagem</figcaption>
@@ -195,7 +204,8 @@
       <section id="novidades" aria-labelledby="updates-title">
         <h2 id="updates-title">Novidades</h2>
         <dl class="guide-history guide-rules">
-          <div><dt>{{ documented_version }}</dt><dd>Guia público com primeiros passos e exemplos de alertas, preços e notificações.</dd></div>
+          <div><dt>{{ documented_version }}</dt><dd>Confirmação de vínculo no Telegram, comandos de ajuda e estado, e teste de conexão pelo portal.</dd></div>
+          <div><dt>0.3.4</dt><dd>Guia público com primeiros passos e exemplos de alertas, preços e notificações.</dd></div>
           <div><dt>0.3.3</dt><dd>Melhor leitura de totais parcelados e de combinações de cupons em anúncios.</dd></div>
           <div><dt>0.3</dt><dd>Matching flexível, teste de alertas com preços contextualizados, fotos autorizadas e remoção de notificações no histórico.</dd></div>
         </dl>

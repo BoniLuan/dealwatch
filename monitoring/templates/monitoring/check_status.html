@@ -1,0 +1,17 @@
+{% load i18n %}
+{% if check_state == 'pending' or check_state == 'sending' %}
+  <p data-check-pending><strong>{% trans "Teste solicitado" %}</strong> · {% trans "Aguardando retorno do Telegram." %}</p>
+  <p><a href="{% url 'monitoring:telegram' %}">{% trans "Atualizar resultado" %}</a></p>
+{% elif check_state == 'sent' %}
+  <p><strong>{% trans "Comunicação confirmada" %}</strong> · {% trans "O Telegram confirmou o envio da mensagem de teste. Confira a conversa com o bot." %}</p>
+{% elif check_state == 'blocked' %}
+  <p><strong>{% trans "Falha de comunicação" %}</strong> · {% trans "O Telegram recusou o envio. Verifique se o bot está bloqueado ou se o chat continua disponível." %}</p>
+{% elif check_state == 'uncertain' %}
+  <p><strong>{% trans "Envio incerto" %}</strong> · {% trans "Não foi possível confirmar o envio. Confira o chat antes de pedir outro teste." %}</p>
+{% elif check_state == 'failed' or check_state == 'expired' %}
+  <p><strong>{% trans "Falha de comunicação" %}</strong> · {% trans "O teste não pôde ser concluído. Tente novamente mais tarde." %}</p>
+{% elif not linked %}
+  <p>{% trans "O chat já não está vinculado a esta conta." %}</p>
+{% else %}
+  <p>{% trans "Nenhum teste recente neste vínculo." %}</p>
+{% endif %}

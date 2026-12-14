@@ -22,6 +22,11 @@ The MVP was completed on 2026-12-10 with the production validation documented in
 
 - The public guide at `/guia/` explains onboarding, alert rules, price interpretation, the tester, Telegram messages, history, privacy and feedback in Brazilian Portuguese. Illustrations use fictional examples.
 
+## 0.4.0 Telegram and administration
+
+- Private bot commands for linking, status, communication tests and help. The portal can request a connection test for the current link. Instructions appear in the public guide.
+- Discovery Admin adds clearer navigation, paginated operational records and user details. The password panel displays only password availability and opens the native reset form.
+
 ## Operational follow-ups
 
 ### Before expanding collection

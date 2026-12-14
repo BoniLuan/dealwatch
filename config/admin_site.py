@@ -19,17 +19,21 @@ COLLECTION_ISSUE = Q(last_failure_at__isnull=False) & (
 )
 
 GROUPS = (
+    (_("Usuários"), (
+        ("auth.user", _("Contas"), "user"),
+    )),
     (_("Monitoramento"), (
         ("monitoring.telegramsource", _("Fontes do Telegram"), "send"),
         ("alerts.alert", _("Alertas"), "tag"),
-        ("monitoring.workerstate", _("Estado do worker"), "radar"),
-    )),
-    (_("Processamento"), (
         ("monitoring.collectedpublication", _("Publicações"), "document"),
+    )),
+    (_("Notificações"), (
         ("monitoring.delivery", _("Entregas"), "bell"),
     )),
-    (_("Acesso e segurança"), (
-        ("auth.user", _("Usuários"), "user"),
+    (_("Operações"), (
+        ("monitoring.workerstate", _("Saúde da operação"), "radar"),
+    )),
+    (_("Configurações"), (
         ("auth.group", _("Grupos e permissões"), "lock"),
     )),
 )
@@ -71,12 +75,13 @@ class DiscoveryAdminSite(AdminSite):
             return self.get_model_admin(model).has_view_or_change_permission(request)
 
         context = {}
+        now = timezone.now()
         if can_view(WorkerState):
             state = WorkerState.objects.filter(pk=1).values("heartbeat_at", "last_failure_at").first()
             heartbeat = state["heartbeat_at"] if state else None
             if heartbeat is None:
                 status, tone = _("Sem informação"), "neutral"
-            elif heartbeat < timezone.now() - HEARTBEAT_WINDOW:
+            elif heartbeat < now - HEARTBEAT_WINDOW:
                 status, tone = _("Heartbeat desatualizado"), "warning"
             else:
                 status, tone = _("Operacional"), "success"
@@ -98,13 +103,21 @@ class DiscoveryAdminSite(AdminSite):
             )[:6]
 
         if can_view(Delivery):
+            recent = Q(created_at__gte=now - timedelta(days=7))
             context["delivery_totals"] = Delivery.objects.aggregate(
                 pending=Count("pk", filter=Q(status=Delivery.Status.PENDING)),
-                failed=Count("pk", filter=Q(status=Delivery.Status.FAILED)),
+                failed=Count("pk", filter=recent & Q(status__in=(Delivery.Status.FAILED, Delivery.Status.UNCERTAIN))),
+                sent=Count("pk", filter=recent & Q(status=Delivery.Status.SENT)),
             )
+            context["recent_deliveries"] = Delivery.objects.filter(recent).only("status", "created_at").order_by(
+                "-created_at", "-pk",
+            )[:5]
         user_model = get_user_model()
         if can_view(user_model):
-            context["active_users"] = user_model.objects.filter(is_active=True).count()
+            aggregates = {"active_users": Count("pk")}
+            if request.user.has_perm("monitoring.view_telegramlink"):
+                aggregates["linked_users"] = Count("pk", filter=Q(telegramlink__chat_id__isnull=False))
+            context.update(user_model.objects.filter(is_active=True).aggregate(**aggregates))
         if can_view(Alert):
             context["active_alerts"] = Alert.objects.filter(is_active=True).count()
         return context

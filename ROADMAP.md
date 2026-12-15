@@ -1,6 +1,6 @@
 # Roadmap
 
-**Current baseline:** DealWatch 0.5.0 is the current release line. See the [release record](ops/RELEASE-0.5.0.md) and the [current product contract](SPEC.md).
+**Current baseline:** DealWatch 0.6.0 is the current release line. See the [release record](ops/RELEASE-0.6.0.md) and the [current product contract](SPEC.md).
 
 ## Price history per alert
 

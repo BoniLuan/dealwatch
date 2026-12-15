@@ -1,6 +1,6 @@
 # DealWatch
 
-DealWatch monitors authorized Telegram channels and sends personalized deal alerts. **0.5.0 is the current release line.** Production is at [dealwatch.boniluan.com](https://dealwatch.boniluan.com/). The [public guide](https://dealwatch.boniluan.com/guia/) explains how to use the application in Brazilian Portuguese. The latest deployed revision, image, checks and rollback are in the [0.5.0 release record](ops/RELEASE-0.5.0.md).
+DealWatch monitors authorized Telegram channels and sends personalized deal alerts. **0.6.0 is the current release line.** Production is at [dealwatch.boniluan.com](https://dealwatch.boniluan.com/). The [public guide](https://dealwatch.boniluan.com/guia/) explains how to use the application in Brazilian Portuguese. The latest deployed revision, image, checks and rollback are in the [0.6.0 release record](ops/RELEASE-0.6.0.md).
 
 Start with [AGENTS.md](AGENTS.md) for working agreements, [SPEC.md](SPEC.md) for the product contract, [ARCHITECTURE.md](ARCHITECTURE.md) for system behavior, and [ROADMAP.md](ROADMAP.md) for priorities.
 
@@ -26,6 +26,7 @@ The Django suite covers user and staff isolation, worker recovery, parser regres
 
 | Version | Deployed change and evidence |
 | --- | --- |
+| 0.6.0 | [Private price history per alert](ops/RELEASE-0.6.0.md) |
 | 0.5.0 | [Product headings, commercial-link authorization and observational deduplication](ops/RELEASE-0.5.0.md) |
 | 0.4.0 | [Telegram onboarding, portal connection tests and administrative console](ops/RELEASE-0.4.0.md) |
 | 0.3.4 | [Public guide and beta release workflow](ops/RELEASE-0.3.4.md) |

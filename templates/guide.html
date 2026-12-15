@@ -149,18 +149,21 @@
         <p>Se o vínculo estiver cadastrado, use <strong>Telegram → Testar conexão</strong> no portal. Quando o Telegram confirma o envio, a página mostra <strong>Comunicação confirmada</strong>. O teste não indica leitura da mensagem nem confirma o funcionamento da coleta de ofertas.</p>
         <p>Se o envio for recusado, confira se o bot está bloqueado. Se o resultado ficar incerto, confira a conversa antes de pedir novo teste. É preciso aguardar entre tentativas.</p>
         <p>A mensagem reúne os alertas correspondentes, o preço e as condições encontradas no texto. A foto só acompanha a mensagem quando está disponível e a fonte autoriza seu uso no Telegram.</p>
+        <p>Quando o título é identificável no texto da oferta, a mensagem e o histórico mostram <strong>Produto</strong>. Esse título vem do anúncio e pode incluir o modelo, a capacidade ou a voltagem. O nome do seu alerta continua disponível quando o título não está claro.</p>
         <figure class="guide-message surface">
           <figcaption>Demonstração ilustrativa de uma mensagem</figcaption>
           <img src="{% static 'discovery/ssd.svg' %}" alt="Ilustração de um SSD" width="120" height="84" loading="lazy">
           <div class="guide-message-body">
             <p><strong><span aria-hidden="true">🏷️ </span>DealWatch | Nova oportunidade</strong></p>
             <p><span aria-hidden="true">🔔 </span><strong>Alerta:</strong> SSD para o notebook</p>
+            <p><span aria-hidden="true">📦 </span><strong>Produto:</strong> SSD Kingston NV2 1 TB NVMe</p>
             <p><span aria-hidden="true">💰 </span><strong>R$ 439,99</strong><br><span aria-hidden="true">🎟️ </span>Cupom: <code>SSDDEMO</code><br><em>Pix<br><span aria-hidden="true">💳 </span>10× de R$ 45,00<br><span aria-hidden="true">💳 </span>Total calculado: R$ 450,00</em></p>
             <p><span aria-hidden="true">📢 </span><strong>Fonte:</strong> Canal de exemplo · Publicação #1<br><em>Preço e disponibilidade divulgados pela fonte e não verificados pelo DealWatch.</em></p>
-            <p class="guide-message-actions"><span>Ver publicação</span><span>Abrir DealWatch</span></p>
+            <p class="guide-message-actions"><span>Ver oferta</span><span>Ver publicação</span><span>Abrir DealWatch</span></p>
           </div>
         </figure>
-        <p><strong>Ver publicação</strong> aparece quando o link original está disponível e autorizado. <strong>Abrir DealWatch</strong> leva à aplicação.</p>
+        <p><strong>Ver oferta</strong> abre o link comercial do anúncio quando o DealWatch consegue associá-lo ao produto e a fonte autoriza o compartilhamento. <strong>Ver publicação</strong> abre a mensagem original quando disponível e autorizada. <strong>Abrir DealWatch</strong> leva à aplicação.</p>
+        <p>A mesma oferta ainda pode chegar por fontes diferentes. Nesta versão, as possíveis repetições entre fontes são registradas para avaliação e as notificações continuam sendo enviadas.</p>
       </section>
 
       <section id="historico" aria-labelledby="history-title">
@@ -204,7 +207,8 @@
       <section id="novidades" aria-labelledby="updates-title">
         <h2 id="updates-title">Novidades</h2>
         <dl class="guide-history guide-rules">
-          <div><dt>{{ documented_version }}</dt><dd>Confirmação de vínculo no Telegram, comandos de ajuda e estado, e teste de conexão pelo portal.</dd></div>
+          <div><dt>{{ documented_version }}</dt><dd>Título do produto quando identificável e botão Ver oferta quando houver um link comercial autorizado.</dd></div>
+          <div><dt>0.4.0</dt><dd>Confirmação de vínculo no Telegram, comandos de ajuda e estado, e teste de conexão pelo portal.</dd></div>
           <div><dt>0.3.4</dt><dd>Guia público com primeiros passos e exemplos de alertas, preços e notificações.</dd></div>
           <div><dt>0.3.3</dt><dd>Melhor leitura de totais parcelados e de combinações de cupons em anúncios.</dd></div>
           <div><dt>0.3</dt><dd>Matching flexível, teste de alertas com preços contextualizados, fotos autorizadas e remoção de notificações no histórico.</dd></div>

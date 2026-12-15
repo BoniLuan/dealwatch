@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from django.db import transaction
 from django.utils import timezone
@@ -14,8 +15,20 @@ SOURCE_HEALTH = (
 )
 
 
+class TelegramSourceForm(forms.ModelForm):
+    allow_commercial_links = forms.BooleanField(
+        label=_("Autoriza compartilhar links de ofertas"), required=False,
+        help_text=_("Marque somente se a fonte autorizou expressamente a redistribuição de links comerciais."),
+    )
+
+    class Meta:
+        model = TelegramSource
+        fields = "__all__"
+
+
 @admin.register(TelegramSource)
 class TelegramSourceAdmin(DiscoveryListAdmin):
+    form = TelegramSourceForm
     list_display = ("name", "identifier", "is_active", "is_authorized", "last_success_at", "last_failure_at")
     list_filter = ("is_active", "is_authorized")
     search_fields = ("name", "identifier")
@@ -24,6 +37,7 @@ class TelegramSourceAdmin(DiscoveryListAdmin):
     readonly_fields = SOURCE_HEALTH
     fieldsets = (
         (None, {"fields": ("name", "identifier", "is_active", "is_authorized", "allow_public_links")}),
+        (_("Links de ofertas"), {"fields": ("allow_commercial_links",)}),
         (_("Fotos da publicação"), {
             "fields": ("media_storage", "media_history", "media_telegram"),
             "description": _("Ative somente os usos de mídia expressamente autorizados para esta fonte."),
@@ -43,7 +57,7 @@ class TelegramSourceAdmin(DiscoveryListAdmin):
             return
 
         before = TelegramSource.objects.get(pk=obj.pk)
-        fields = ["name", "is_active", "is_authorized", "allow_public_links",
+        fields = ["name", "is_active", "is_authorized", "allow_public_links", "allow_commercial_links",
                   "media_storage", "media_history", "media_telegram"]
         if before.can_store_media and not obj.can_store_media:
             obj.media_revision = before.media_revision + 1
@@ -67,7 +81,7 @@ class TelegramSourceAdmin(DiscoveryListAdmin):
 @admin.register(WorkerState)
 class WorkerStateAdmin(OperationalReadOnlyAdmin):
     list_display = ("heartbeat_at", "last_failure_at", "last_failure")
-    fields = (*list_display, "collection_after", "send_after")
+    fields = (*list_display, "collection_after", "send_after", "collection_replays")
     readonly_fields = (*fields, "pending_count", "oldest_pending_age")
 
     def delivery_metrics(self, request):
@@ -90,13 +104,32 @@ class WorkerStateAdmin(OperationalReadOnlyAdmin):
         first = Delivery.objects.filter(status=Delivery.Status.PENDING).order_by("created_at").first()
         return str(timezone.now() - first.created_at).split(".")[0] if first else "—"
 
+    @admin.display(description=_("Publicações já registradas ignoradas"))
+    def collection_replays(self, obj):
+        return obj.replayed_publications or 0
+
+
+class CrossSourceFilter(admin.SimpleListFilter):
+    title = _("Equivalência entre fontes")
+    parameter_name = "equivalence"
+
+    def lookups(self, request, model_admin):
+        return (("observed", _("Registrada sem supressão")), ("suppressed", _("Suprimida")))
+
+    def queryset(self, request, queryset):
+        if self.value() == "observed":
+            return queryset.filter(duplicate_of_id__isnull=False).exclude(reason="cross_source_duplicate")
+        if self.value() == "suppressed":
+            return queryset.filter(reason="cross_source_duplicate")
+        return queryset
+
 
 @admin.register(Delivery)
 class DeliveryAdmin(OperationalReadOnlyAdmin):
-    list_display = ("state", "created_at", "updated_at")
-    fields = ("state", "created_at", "updated_at", "reason", "error_code")
+    list_display = ("state", "equivalence", "created_at", "updated_at")
+    fields = (*list_display, "duplicate_reference", "reason", "error_code")
     readonly_fields = fields
-    list_filter = ("status", "created_at")
+    list_filter = ("status", "created_at", CrossSourceFilter)
     search_fields = ("reason",)
     ordering = ("-created_at", "-pk")
 
@@ -104,14 +137,26 @@ class DeliveryAdmin(OperationalReadOnlyAdmin):
     def state(self, obj):
         return format_html('<span class="admin-state admin-state--{}">{}</span>', obj.status, obj.get_status_display())
 
+    @admin.display(description=_("Equivalência entre fontes"), empty_value="—")
+    def equivalence(self, obj):
+        if obj.reason == "cross_source_duplicate":
+            return _("Suprimida após envio equivalente")
+        if obj.duplicate_of_id:
+            return _("Observada, sem supressão por equivalência")
+        return None
+
+    @admin.display(description=_("Referência à entrega confirmada na mesma conta"), empty_value="—")
+    def duplicate_reference(self, obj):
+        return obj.duplicate_of_id
+
 
 @admin.register(CollectedPublication)
 class CollectedPublicationAdmin(OperationalReadOnlyAdmin):
-    list_display = ("message_id", "published_at", "price_display")
+    list_display = ("message_id", "published_at", "price_display", "match_outcome")
     fields = list_display
     readonly_fields = (*fields, "source")
     search_fields = ("=message_id",)
-    list_filter = ("published_at",)
+    list_filter = ("published_at", "match_outcome")
     ordering = ("-published_at", "-pk")
 
     @admin.display(description=_("Preço informado"), ordering="price_cents", empty_value="—")

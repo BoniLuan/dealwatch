@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from telethon import errors, utils
 from telethon.tl.types import Channel
@@ -14,9 +15,9 @@ from telethon.tl.types import Channel
 from alerts.models import Alert
 
 from .filters import extract_price
-from .matching import OfferMatches
+from .matching import OfferMatches, known_product
 from .media_jobs import enqueue, observe_protection
-from .prices import PriceDecision
+from .prices import Offer, PriceDecision
 from .models import AlertMatch, CollectedPublication, Delivery, TelegramLink, TelegramSource, WorkerState
 from .worker import POLL_SECONDS, RECOVERY_WINDOW, OperatorError
 
@@ -65,6 +66,7 @@ def pin_peer(source, actual_peer):
 class PricedMatch:
     alert: Alert
     price: PriceDecision
+    offer: Offer | None
 
 
 def prepare_page(messages):
@@ -78,9 +80,10 @@ def prepare_page(messages):
         price = extract_price(text) if text else None
         matches = defaultdict(list)
         for alert, rule in compiled:
-            decision = offers.match(rule)
-            if decision is not None:
-                matches[alert.owner_id].append(PricedMatch(alert, decision))
+            matched = offers.match_offer(rule)
+            if matched is not None:
+                offer, decision = matched
+                matches[alert.owner_id].append(PricedMatch(alert, decision, known_product(offer, decision)))
         prepared.append((message, price, matches))
     return prepared
 
@@ -99,48 +102,66 @@ def persist_page(source, prepared, username, cursor, started, more, gap=False):
         peer_id=source.peer_id, message_id__in=[message.id for message, _, _ in prepared],
     ).values_list("message_id", flat=True))
     records = []
+    replayed = 0
     for message, price, matches in prepared:
         cursor = max(cursor, message.id)
         if message.date < cutoff:
             gap = True
-        elif message.id not in existing:
+        elif message.id in existing:
+            replayed += 1
+        else:
+            existing.add(message.id)
             records.append((CollectedPublication(
                 source=current, peer_id=source.peer_id, message_id=message.id,
                 published_at=message.date, price_cents=price,
                 public_username=username if not getattr(message, "noforwards", True) else "",
-            ), matches))
-    CollectedPublication.objects.bulk_create([item for item, _ in records])
-    owners = {owner for _, matches in records for owner in matches}
+                match_outcome=(CollectedPublication.MatchOutcome.NO_RECIPIENT if matches
+                               else CollectedPublication.MatchOutcome.NO_MATCH),
+            ), matches, current.media_unprotected is True and getattr(message, "noforwards", None) is False))
+    CollectedPublication.objects.bulk_create([item for item, _, _ in records])
+    owners = {owner for _, matches, _ in records for owner in matches}
     links = {
         link.user_id: link for link in TelegramLink.objects.filter(
             user_id__in=owners, user__is_active=True, chat_id__isnull=False, linked_at__isnull=False,
         )
     }
-    alert_ids = {match.alert.pk for _, matches in records for group in matches.values() for match in group}
+    alert_ids = {match.alert.pk for _, matches, _ in records for group in matches.values() for match in group}
     current_alerts = dict(Alert.objects.filter(pk__in=alert_ids, is_active=True)
                           .values_list("pk", "updated_at"))
     deliveries = []
-    for publication, matches in records:
+    for publication, matches, can_derive in records:
         for owner, matched_alerts in matches.items():
             link = links.get(owner)
             matched_alerts = [
                 match for match in matched_alerts if current_alerts.get(match.alert.pk) == match.alert.updated_at
             ]
             if link and matched_alerts:
+                signatures = {match.offer.signature if match.offer else None for match in matched_alerts}
+                signature = signatures.pop() if can_derive and len(signatures) == 1 else None
                 deliveries.append((Delivery(
                     publication=publication, user_id=owner, link_id_at_match=link.pk,
-                    linked_at_match=link.linked_at,
-                ), matched_alerts))
-    Delivery.objects.bulk_create([delivery for delivery, _ in deliveries])
+                    linked_at_match=link.linked_at, offer_signature=signature,
+                ), matched_alerts, can_derive))
+    Delivery.objects.bulk_create([delivery for delivery, _, _ in deliveries])
+    if deliveries:
+        CollectedPublication.objects.filter(pk__in={delivery.publication_id for delivery, _, _ in deliveries}).update(
+            match_outcome=CollectedPublication.MatchOutcome.DELIVERY,
+        )
     AlertMatch.objects.bulk_create([
         AlertMatch(delivery=delivery, alert=match.alert, name=match.alert.name,
-                   alert_updated_at=match.alert.updated_at, price_decision=match.price.snapshot())
-        for delivery, matched_alerts in deliveries for match in matched_alerts
+                   alert_updated_at=match.alert.updated_at, price_decision=match.price.snapshot(),
+                   offer_details=match.offer.quality.snapshot(current.allow_commercial_links is True)
+                   if can_derive and match.offer else None)
+        for delivery, matched_alerts, can_derive in deliveries for match in matched_alerts
     ])
     if deliveries and current.can_store_media and current.media_unprotected is True:
         messages = {message.id: message for message, _, _ in prepared}
         enqueue(current, {delivery.publication_id: messages[delivery.publication.message_id]
-                          for delivery, _ in deliveries}, now)
+                          for delivery, _, _ in deliveries}, now)
+    if replayed:
+        WorkerState.objects.filter(pk=1).update(
+            replayed_publications=Coalesce(F("replayed_publications"), 0) + replayed,
+        )
     fields = {
         "cursor": cursor, "last_success_at": now, "retry_at": None, "public_username": username,
     }

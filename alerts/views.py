@@ -14,7 +14,7 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from config.fragments import dialog_redirect, wants_fragment
 from monitoring.filters import format_brl, normalize
-from monitoring.matching import evaluate_offer
+from monitoring.matching import assess_offer
 from monitoring.price_display import present_price
 
 from .forms import MAX_SAMPLE_LENGTH, TERM_FIELDS, AlertForm, AlertTestRulesForm, PublicationSampleForm
@@ -174,7 +174,7 @@ def test_alert_rules(request, pk=None):
 
     text = sample.cleaned_data["sample"]
     rule = rules.to_filter()
-    result, decision = evaluate_offer(rule, text)
+    result, decision, offer = assess_offer(rule, text)
     groups = []
     configured = rules.instance.rule_terms
     for key, passed, label in (
@@ -200,6 +200,8 @@ def test_alert_rules(request, pk=None):
         "groups": groups,
         "price": format_brl(decision.cents),
         "offer_price": present_price(decision.snapshot()),
+        "product_title": offer.quality.title if offer else "",
+        "commercial_link_found": bool(offer and offer.quality.commercial_url),
         "unverified_limit": rule.max_price_cents is not None and decision.cents is None and rule.allow_unconfirmed_price,
         "limit": format_brl(rule.max_price_cents),
     })

@@ -34,8 +34,10 @@
       {% for price in prices %}
         <div class="delivery-price">
           {% if prices|length > 1 %}<p class="delivery-label">{{ price.names|join:", " }}</p>{% endif %}
+          {% if price.title %}<p><b>{% trans "Produto" %}:</b> {{ price.title }}</p>{% endif %}
           <strong>{{ price.headline }}</strong>
           {% include "monitoring/price_details.html" with price=price only %}
+          {% if price.url %}<a class="text-link" href="{{ price.url }}" rel="noreferrer">{% trans "Ver oferta" %}</a>{% endif %}
         </div>
       {% endfor %}
     {% endwith %}

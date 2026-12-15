@@ -3,6 +3,7 @@ from collections import defaultdict
 import json
 
 from .filters import format_brl
+from .offer_quality import present_product
 
 METHODS = {"pix": "Pix", "cash": "À vista", "boleto": "Boleto", "card": "Cartão", "installments": "Parcelado"}
 REASONS = {
@@ -89,14 +90,15 @@ def present_price(snapshot, legacy_cents=None, *, telegram=False):
     return result
 
 
-def price_groups(matches, legacy_cents, *, telegram=False):
+def price_groups(matches, legacy_cents, *, telegram=False, publication=None):
     """Display a common price once, or distinguish the associated alert names."""
     groups = {}
     names = defaultdict(list)
     for match in matches:
-        key = json.dumps(match.price_decision, sort_keys=True)
+        title, url = present_product(getattr(match, "offer_details", None), publication)
+        key = (json.dumps(match.price_decision, sort_keys=True), title, url)
         if key not in groups:
-            groups[key] = present_price(match.price_decision, legacy_cents, telegram=telegram)
+            groups[key] = present_price(match.price_decision, legacy_cents, telegram=telegram) | {"title": title, "url": url}
         if match.name not in names[key]:
             names[key].append(match.name)
     if not groups:

@@ -35,17 +35,30 @@ class OfferMatches:
         return selected, selected.price
 
     def match(self, rule):
+        matched = self.match_offer(rule)
+        return matched[1] if matched else None
+
+    def match_offer(self, rule):
         if not rule.matches_terms(self.text):
             return None
         offer, decision = self.select(rule)
         if offer is None or rule.check_price(decision.cents) is False:
             return None
         if rule.max_price_cents is not None and decision.cents is None:
-            return replace(decision, cap_unverified=True)
-        return decision
+            decision = replace(decision, cap_unverified=True)
+        return offer, decision
+
+
+def known_product(offer, decision):
+    return offer if offer and decision.reason not in {"multiple_products", "unassociated_product"} else None
 
 
 def evaluate_offer(rule, text):
+    evaluation, decision, _offer = assess_offer(rule, text)
+    return evaluation, decision
+
+
+def assess_offer(rule, text):
     prepared = OfferMatches.prepare(text, flexible=rule.is_flexible)
     offer, decision = prepared.select(rule)
     evaluation = rule.evaluate(offer.text if offer else text, decision.cents)
@@ -53,4 +66,4 @@ def evaluate_offer(rule, text):
         global_terms = rule.evaluate(text, decision.cents)
         evaluation = replace(evaluation, associated=offer is not None, excluded=global_terms.excluded,
                              negative_matches=global_terms.negative_matches)
-    return evaluation, decision
+    return evaluation, decision, known_product(offer, decision)

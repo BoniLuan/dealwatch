@@ -129,8 +129,13 @@ class AlertTesterTests(TestCase):
                 self.assertEqual(response.context["price"], "2.050,00")
                 self.assertContains(response, "2.340,00")
                 self.assertContains(response, "EXEMPLO20")
+                self.assertContains(response, "Ar Condicionado Samsung Windfree Ai Pro 12.000 Btus Inverter Frio")
+                self.assertContains(response, "Link comercial identificado")
+                self.assertNotContains(response, "https://meli.la/synthetic-short-link")
                 matches = prepare_page([SimpleNamespace(message=sample)])[0][2][self.owner.pk]
-                decision = next(match.price for match in matches if match.alert == alert)
+                matched = next(match for match in matches if match.alert == alert)
+                self.assertEqual(matched.offer.quality.title, response.context["product_title"])
+                decision = matched.price
                 self.assertEqual(decision.cents, 205000)
                 self.assertEqual(decision.coupon_code, "EXEMPLO20")
                 self.assertEqual(decision.alternatives[0].cents, 234000)

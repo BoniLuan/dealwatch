@@ -3,6 +3,7 @@ import re
 from dataclasses import asdict, dataclass, replace
 
 from .filters import BRL_NUMBER, _fold, parse_brl_amount
+from .offer_quality import SELLER, URL, OfferQuality, is_title_continuation, link_label, split_parts
 
 MAX_CENTS = 2**63 - 1
 MAX_INSTALLMENTS = 120
@@ -126,6 +127,8 @@ class PriceDecision:
 class Offer:
     text: str
     price: PriceDecision
+    quality: OfferQuality = OfferQuality()
+    signature: str | None = None
 
 
 def _method(before, after):
@@ -361,6 +364,7 @@ def interpret_offers(text):
     blocks = []
     lines = []
     original_lines = []
+    headings, urls, sellers = [], [], []
     candidates = []
     malformed = False
     heading = False
@@ -370,39 +374,59 @@ def interpret_offers(text):
     def flush():
         if lines:
             block = "\n".join(lines)
-            blocks.append(Offer("\n".join(original_lines), _decision(block, candidates, malformed)))
+            blocks.append(Offer("\n".join(original_lines), _decision(block, candidates, malformed),
+                                OfferQuality.from_block(headings, urls, sellers)))
 
-    for raw in re.split(r"[\r\n\u2028\u2029;|]+", text):
-        line = DECORATION.sub(" ", raw.translate(LAYOUT_SPACES)).strip()
+    for raw in split_parts(text):
+        # Keep literal URL bytes for metadata and leave addresses out of the price scan.
+        links = tuple(URL.finditer(raw))
+        line = DECORATION.sub(" ", URL.sub(" ", raw).translate(LAYOUT_SPACES)).strip()
+        raw_head = DECORATION.sub(" ", raw.translate(LAYOUT_SPACES)).strip()
+        label = link_label(line)
+        if LINK_LINE.fullmatch(_fold(raw_head).lstrip(" •*-–—(")) or (links and (not line or label)):
+            if lines and len(urls) < 8:
+                urls.extend((label, match[0]) for match in links[:8 - len(urls)])
+            after_link |= any(item.kind in {"total", "installment"} for item in candidates)
+            continue
         if not line:
             continue
         head = _fold(line).lstrip(" •*-–—(")
-        if LINK_LINE.fullmatch(head):
-            after_link |= any(item.kind in {"total", "installment"} for item in candidates)
-            continue
         footer = bool(PROMOTIONAL_FOOTER.fullmatch(head))
-        if lines and (HASHTAG_LINE.fullmatch(head) or AUXILIARY_LINE.match(head)):
+        seller = SELLER.fullmatch(line.lstrip(" •*-–—"))
+        if lines and (HASHTAG_LINE.fullmatch(head) or AUXILIARY_LINE.match(head) or seller):
+            if seller and len(sellers) < 2:
+                sellers.append(seller[1])
             original_lines.append(raw.strip())
             lines.append("")
             offset += 1
             continue
         commercial = bool(COMMERCIAL_LINE.match(head.lstrip("#")))
         items, invalid = ([], False) if footer else _scan_line(line, 0, 0)
+        continuation = (heading and not candidates and not malformed and not items and not invalid
+                        and len(headings) < 3 and is_title_continuation(line))
         # A later price beyond a link could belong to a separate item without a title.
         price_after_link = after_link and any(item.kind in {"total", "installment"} for item in items)
-        if lines and (price_after_link or (not commercial and (heading or candidates or malformed))):
+        if lines and (price_after_link or (not commercial and not continuation and (heading or candidates or malformed))):
             flush()
             lines, original_lines, candidates = [], [], []
+            headings, urls, sellers = [], [], []
             malformed = heading = after_link = False
             offset = 0
         if footer:
             continue
+        if not commercial and len(headings) < 3:
+            headings.append(line)
+        if links and len(urls) < 8:
+            urls.extend(("", match[0]) for match in links[:8 - len(urls)])
         line_number = len(lines)
-        original_lines.append(raw.strip())
+        original_lines.append(URL.sub(" ", raw).strip())
         lines.append(line)
         candidates.extend(replace(item, start=item.start + offset, end=item.end + offset, line=line_number) for item in items)
         offset += len(line) + 1
         malformed |= invalid
         heading |= not commercial
     flush()
+    if len(blocks) == 1 and blocks[0].quality.seller:
+        offer = blocks[0]
+        blocks[0] = replace(offer, signature=offer.quality.signature(offer.text, offer.price))
     return tuple(blocks) or (Offer("", PriceDecision()),)

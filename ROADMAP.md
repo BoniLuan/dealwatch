@@ -27,6 +27,11 @@ The MVP was completed on 2026-12-10 with the production validation documented in
 - Private bot commands for linking, status, communication tests and help. The portal can request a connection test for the current link. Instructions appear in the public guide.
 - Discovery Admin adds clearer navigation, paginated operational records and user details. The password panel displays only password availability and opens the native reset form.
 
+## 0.5.0 offer quality
+
+- Identify bounded product headings and approved commercial links in the same offer blocks as price matching. Maintain recipient-specific cross-source observations and preserve existing sends.
+- Review real observations against the [activation criteria](ops/RELEASE-0.5.0.md#observation-and-activation) before considering active suppression.
+
 ## Operational follow-ups
 
 ### Before expanding collection

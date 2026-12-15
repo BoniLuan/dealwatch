@@ -62,6 +62,7 @@ class TelegramSource(models.Model):
     is_active = models.BooleanField(_("Ativa"), default=True)
     is_authorized = models.BooleanField(_("Coleta autorizada"), default=False)
     allow_public_links = models.BooleanField(_("Permite links públicos"), default=False)
+    allow_commercial_links = models.BooleanField(_("Autoriza compartilhar links de ofertas"), null=True, blank=True)
     media_storage = models.BooleanField(_("Permitir aquisição e armazenamento de fotos"), default=False, db_default=False)
     media_history = models.BooleanField(_("Exibir fotos no histórico"), default=False, db_default=False)
     media_telegram = models.BooleanField(_("Enviar fotos pelo bot"), default=False, db_default=False)
@@ -133,12 +134,18 @@ class TelegramConnectionCheck(models.Model):
 
 
 class CollectedPublication(models.Model):
+    class MatchOutcome(models.TextChoices):
+        NO_MATCH = "no_match", _("Sem correspondência")
+        NO_RECIPIENT = "no_recipient", _("Correspondência sem entrega elegível")
+        DELIVERY = "delivery", _("Com registro de entrega")
+
     source = models.ForeignKey(TelegramSource, on_delete=models.PROTECT)
     peer_id = models.BigIntegerField()
     message_id = models.PositiveBigIntegerField()
     published_at = models.DateTimeField(db_index=True)
     price_cents = models.PositiveBigIntegerField(null=True)
     public_username = models.CharField(max_length=32, blank=True)
+    match_outcome = models.CharField(max_length=12, choices=MatchOutcome, null=True, editable=False)
 
     class Meta:
         constraints = [
@@ -212,12 +219,14 @@ class Delivery(models.Model):
     bot_message_id = models.PositiveBigIntegerField(null=True)
     error_code = models.PositiveSmallIntegerField(null=True)
     reason = models.CharField(max_length=32, blank=True)
+    offer_signature = models.CharField(max_length=64, null=True, editable=False)
+    duplicate_of_id = models.PositiveBigIntegerField(null=True, editable=False)
 
     TERMINAL = (Status.SENT, Status.FAILED, Status.SUPPRESSED, Status.UNCERTAIN)
 
     @property
     def price_groups(self):
-        return price_groups(self.matches.all(), self.publication.price_cents)
+        return price_groups(self.matches.all(), self.publication.price_cents, publication=self.publication)
 
     @property
     def has_history_photo(self):
@@ -239,13 +248,16 @@ class Delivery(models.Model):
             "source_disabled": _("A coleta da fonte foi desativada."),
             "recipient_changed": _("A conta ou a vinculação mudou antes do envio."),
             "alerts_changed": _("Os alertas mudaram antes do envio."),
+            "cross_source_duplicate": _("Uma oferta equivalente já foi enviada por outra fonte."),
         }.get(self.reason, "")
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["publication", "user"], name="unique_publication_recipient")
         ]
-        indexes = [models.Index(fields=["status", "created_at", "id"])]
+        indexes = [models.Index(fields=["status", "created_at", "id"]), models.Index(
+            fields=["user", "offer_signature", "status", "updated_at"], name="monitoring_offer_lookup",
+        )]
 
 
 class AlertMatch(models.Model):
@@ -254,6 +266,7 @@ class AlertMatch(models.Model):
     name = models.CharField(max_length=120)
     alert_updated_at = models.DateTimeField()
     price_decision = models.JSONField(null=True, blank=True, editable=False)
+    offer_details = models.JSONField(null=True, blank=True, editable=False)
 
     class Meta:
         constraints = [
@@ -264,6 +277,7 @@ class AlertMatch(models.Model):
 class WorkerState(models.Model):
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     bot_id = models.PositiveBigIntegerField(null=True)
+    replayed_publications = models.PositiveBigIntegerField(null=True, editable=False)
     bot_offset = models.PositiveBigIntegerField(default=0)
     last_bot_update_at = models.DateTimeField(null=True)
     heartbeat_at = models.DateTimeField(null=True)

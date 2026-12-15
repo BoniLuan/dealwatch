@@ -6,6 +6,7 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
+from .deduplication import duplicate_mode, earlier_delivery
 from .media_jobs import ACQUISITION_TIMEOUT, OUTSTANDING
 from .models import CollectedPublication, Delivery, PublicationPhoto, TelegramLink, WorkerState
 from .notifications import format_notification
@@ -111,9 +112,15 @@ def claim_next(now, *, wait_for_media=False):
     if delivery is None:
         return None
     reason, chat_id, matches = _send_context(delivery, now)
+    mode = duplicate_mode()
+    if not reason and mode != "off" and delivery.offer_signature:
+        if previous := earlier_delivery(delivery, now):
+            delivery.duplicate_of_id = previous
+            if mode == "suppress":
+                reason = "cross_source_duplicate"
     if not reason:
         delivery.status = Status.SENDING
-        delivery.save(update_fields=["status", "updated_at"])
+        delivery.save(update_fields=["status", "duplicate_of_id", "updated_at"])
         message = _notification(delivery, matches)
         if wait_for_media and _photo_for_delivery(delivery):
             # A provisional marker. Content and permissions are refreshed before upload.
@@ -121,7 +128,7 @@ def claim_next(now, *, wait_for_media=False):
         return delivery.pk, chat_id, message
     delivery.status = Status.SUPPRESSED
     delivery.reason = reason
-    delivery.save(update_fields=["status", "reason", "updated_at"])
+    delivery.save(update_fields=["status", "reason", "duplicate_of_id", "updated_at"])
     return None
 
 
@@ -151,6 +158,10 @@ def _refresh_send(pk, chat_id, *, expected_photo=None):
 async def send_claimed(bot, db, claimed):
     pk, chat_id, message = claimed
     if message.caption is None:
+        if message.offer_button_count:
+            message, _ = await db(_refresh_send, pk, chat_id)
+            if message is None:
+                return None
         return await asyncio.to_thread(bot.send, chat_id, message)
     message, photo = await db(_refresh_send, pk, chat_id)
     if message is None:

@@ -20,6 +20,7 @@ class TelegramMessage:
     text: str
     buttons: tuple[tuple[str, str], ...]
     caption: str | None = None
+    offer_button_count: int = 0
 
 
 def _length(text):
@@ -73,7 +74,7 @@ def format_notification(source, publication, original_url="", *, matches=(), cap
         "<i>Preço e disponibilidade divulgados pela fonte e não verificados pelo DealWatch.</i>"
     )
     matches = tuple(matches)
-    groups = price_groups(matches, publication.price_cents, telegram=True)
+    groups = price_groups(matches, publication.price_cents, telegram=True, publication=publication)
     all_names = tuple(dict.fromkeys(item.name for item in matches))
     lines = [lead, ""]
     if all_names:
@@ -81,6 +82,7 @@ def format_notification(source, publication, original_url="", *, matches=(), cap
         lines.extend((f'🔔 <b>{label}:</b> {_escaped(", ".join(all_names), 180 if caption else 600)}', ""))
     multiple = len(groups) > 1
     shown = 0
+    titles = []
     for group in groups[:3]:
         line = f'💰 <b>{_escaped(group["headline"], 100)}</b>'
         if multiple and group["names"]:
@@ -90,6 +92,8 @@ def format_notification(source, publication, original_url="", *, matches=(), cap
             break
         lines.extend(block_start)
         shown += 1
+        if title := group.get("title"):
+            titles.append((len(lines) - 1, f'📦 <b>Produto:</b> {_escaped(title, 165)}'))
         details = [_detail_line(detail) for detail in group["details"]]
         if code := group.get("coupon_code"):
             details.insert(0, f"🎟️ Cupom: <code>{_escaped(code, 64)}</code>")
@@ -98,9 +102,14 @@ def format_notification(source, publication, original_url="", *, matches=(), cap
                 lines.append(detail)
     if len(groups) > shown and _length("\n".join([*lines, "Mais valores no histórico.", footer])) <= limit:
         lines.append("Mais valores no histórico.")
-    buttons = []
+    for position, product in reversed(titles):
+        if _length("\n".join([*lines, product, footer])) <= limit:
+            lines.insert(position, product)
+    urls = {group.get("url") for group in groups}
+    offer_url = urls.pop() if len(urls) == 1 else ""
+    buttons = [("Ver oferta", offer_url)] if offer_url else []
     if original_url and PUBLICATION_URL.fullmatch(original_url):
         buttons.append(("Ver publicação", original_url))
     if app_url := _application_url(settings.DEALWATCH_PUBLIC_URL):
         buttons.append(("Abrir DealWatch", app_url))
-    return TelegramMessage("\n".join([*lines, footer]), tuple(buttons))
+    return TelegramMessage("\n".join([*lines, footer]), tuple(buttons), offer_button_count=int(bool(offer_url)))

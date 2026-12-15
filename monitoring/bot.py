@@ -76,8 +76,10 @@ class TelegramBot:
     def _html(chat_id, message):
         payload = {"chat_id": chat_id, "parse_mode": "HTML"}
         if message.buttons:
+            split = message.offer_button_count
+            rows = (message.buttons[:split], message.buttons[split:])
             payload["reply_markup"] = {
-                "inline_keyboard": [[{"text": label, "url": url} for label, url in message.buttons]],
+                "inline_keyboard": [[{"text": label, "url": url} for label, url in row] for row in rows if row],
             }
         return payload
 

@@ -104,6 +104,10 @@ Prepare `.local/data` for the Compose bind mount. Prepare the private Telegram c
 
 Explicitly targeting `worker` with `docker compose run` activates its profile for that invocation. The `dealwatch-dev` project uses its own network and has no host port mappings. To stop its services, use `docker compose --profile telegram stop`.
 
+## 0.5 release
+
+DealWatch 0.5.0 recognizes product headings and separately authorized commercial links. Cross-source equivalence runs in observational mode. See the [release record](ops/RELEASE-0.5.0.md).
+
 ## 0.4 release
 
 The 0.4.0 release adds Telegram linking replies, a private command menu and portal connection checks. The administrative console adds paginated lists, permission-aware indicators and a password status panel that uses Django's existing reset form. See the [release record](ops/RELEASE-0.4.0.md).

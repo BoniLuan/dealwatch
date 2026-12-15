@@ -47,6 +47,8 @@
         </dd>
       </div>
     </dl>
+    {% if product_title %}<p><strong>{% trans "Produto identificado" %}:</strong> {{ product_title }}</p>{% endif %}
+    {% if commercial_link_found %}<p class="field-help">{% trans "Link comercial identificado. A exibição depende da autorização da fonte." %}</p>{% endif %}
     <p><strong>{% if offer_price.state == "identified" %}{% trans "Preço identificado" %}{% else %}{% trans "Preço da oferta" %}{% endif %}:</strong> {{ offer_price.headline }}</p>
     {% include "monitoring/price_details.html" with price=offer_price only %}
     {% if offer_price.reason %}<p class="field-help">{{ offer_price.reason }}</p>{% endif %}

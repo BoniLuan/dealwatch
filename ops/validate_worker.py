@@ -31,12 +31,15 @@ class TestChannel:
         return True
 
     async def get_entity(self, identifier):
-        return Channel(id=1, title="Synthetic", photo=ChatPhotoEmpty(), broadcast=True,
+        return Channel(id=1, title="Synthetic", photo=ChatPhotoEmpty(), broadcast=True, noforwards=False,
                        date=timezone.now(), username="synthetic")
 
     async def iter_messages(self, channel, *, min_id, reverse, limit):
         if min_id < 2:
-            yield SimpleNamespace(id=2, date=timezone.now(), message="split R$ 1.850", noforwards=True)
+            yield SimpleNamespace(
+                id=2, date=timezone.now(), noforwards=False,
+                message="Ar Condicionado Split LG Dual Inverter\nR$ 1.850,00\nhttps://loja.example.com/p/synthetic",
+            )
 
     async def disconnect(self):
         self.connected = False
@@ -48,6 +51,10 @@ class TestBot:
 
     def identity(self):
         return (777, settings.TELEGRAM_BOT_USERNAME)
+
+    def sync_private_commands(self, commands):
+        assert tuple(name for name, _ in commands) == ("start", "status", "teste", "ajuda")
+        return True
 
     def get_updates(self, offset):
         time.sleep(0.1)

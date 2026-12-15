@@ -972,6 +972,33 @@ body:has(dialog[open]) { overflow: hidden; }
 .delivery-price { min-width: 0; max-width: 20rem; }
 .delivery-price + .delivery-price { margin-top: .55rem; padding-top: .55rem; border-top: 1px solid var(--line); }
 .price-details { list-style: none; margin: 0 0 .45rem; padding: 0; font-size: .84rem; color: var(--muted); }
+
+.price-history-note { color: var(--muted); max-width: 70ch; }
+.price-history-product { padding: clamp(1rem, 3vw, 1.6rem); overflow-wrap: anywhere; }
+.price-history-product h2 { margin-bottom: .75rem; }
+.price-history-series { padding-block: 1rem; border-top: 1px solid var(--line); }
+.price-history-series h3 { font-size: 1rem; }
+.price-history-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .65rem;
+  margin-block: .8rem;
+}
+.price-history-stats dt { color: var(--muted); font-size: .85rem; }
+.price-history-stats dd { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.price-history-chart { margin: 1rem 0; max-width: 39rem; }
+.price-history-chart svg { width: 100%; display: block; color: #99512b; }
+.price-history-chart polyline { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.price-history-chart circle { fill: currentColor; }
+.price-history-grid { fill: none; stroke: var(--line); }
+.price-history-chart figcaption, .price-history-points li {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem;
+}
+.price-history-chart figcaption { font-size: .8rem; color: var(--muted); }
+.price-history-points { margin-top: .75rem; max-width: 39rem; }
+.price-history-points summary { cursor: pointer; font-weight: 650; }
+.price-history-points ul { list-style: none; padding: 0; margin: .5rem 0 0; }
+.price-history-points li { padding: .35rem 0; border-top: 1px solid var(--line); }
 .price-details li + li { margin-top: .14rem; }
 
 .photo-content { padding: clamp(.9rem, 3vw, 1.4rem); }

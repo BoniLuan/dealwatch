@@ -44,7 +44,7 @@ mkdir "$scratch/data" "$scratch/telegram" "$scratch/backups" "$scratch/restore"
 python3 -c 'import secrets; print(secrets.token_urlsafe(48))' > "$scratch/synthetic-web-key"
 export DEALWATCH_STORAGE="$scratch/data" DEALWATCH_WEB_SECRET_FILE="$scratch/synthetic-web-key"
 export DEALWATCH_WORKER_PRIVATE="$scratch/telegram"
-export DEALWATCH_UID="$(id -u)" DEALWATCH_GID="$(id -g)" DEALWATCH_IMAGE="${DEALWATCH_IMAGE:-dealwatch:0.5.0}"
+export DEALWATCH_UID="$(id -u)" DEALWATCH_GID="$(id -g)" DEALWATCH_IMAGE="${DEALWATCH_IMAGE:-dealwatch:0.6.0}"
 export DEALWATCH_BOT_USERNAME=DealWatchExampleBot
 export DEALWATCH_ALLOWED_HOSTS="" DEALWATCH_CSRF_TRUSTED_ORIGINS=""
 export DEALWATCH_TRUSTED_PROXY_IPS="" DEALWATCH_HSTS_SECONDS=0
@@ -57,7 +57,7 @@ compose run --rm --no-deps web python manage.py makemigrations --check --dry-run
 
 if [[ "$*" != *"--skip-suite"* ]]; then
     docker run --rm --network none --read-only --tmpfs /tmp:rw,size=32m --memory 640m --cpus .75 \
-    "${DEALWATCH_TEST_IMAGE:-dealwatch:0.5.0-test}" python manage.py test --verbosity 1
+    "${DEALWATCH_TEST_IMAGE:-dealwatch:0.6.0-test}" python manage.py test --verbosity 1
 fi
 docker run --rm --network none "$DEALWATCH_IMAGE" python -m pip --no-cache-dir check
 docker run --rm --network none "$DEALWATCH_IMAGE" python -c \
@@ -95,10 +95,10 @@ status() {
     curl --noproxy '*' --silent --show-error --output /dev/null --write-out '%{http_code}' "$url$1"
 }
 for path in / /login/ /healthz/ /static/dealwatch.css /static/admin/css/base.css \
-    /alertas/ /notificacoes/historico/ /admin/ /.local/data/dealwatch.sqlite3 /.local/telegram/dealwatch.session; do
+    /alertas/ /alertas/1/precos/ /notificacoes/historico/ /admin/ /.local/data/dealwatch.sqlite3 /.local/telegram/dealwatch.session; do
     case "$path" in
         /.local/*) expected=404 ;;
-        /alertas/|/notificacoes/historico/|/admin/) expected=302 ;;
+        /alertas/*|/notificacoes/historico/|/admin/) expected=302 ;;
         *) expected=200 ;;
     esac
     actual="$(status "$path")"
@@ -186,8 +186,11 @@ docker stop "$mock" >/dev/null
 compose up -d --force-recreate --wait --wait-timeout 25 web
 compose run -T --rm --no-deps web python manage.py shell -c '
 from django.db import connection
-from monitoring.models import Delivery, TelegramSource, WorkerState
+from monitoring.models import AlertMatch, Delivery, TelegramSource, WorkerState
 assert list(Delivery.objects.order_by("publication__message_id").values_list("status", flat=True)) == ["uncertain", "sent"]
+match = AlertMatch.objects.get(delivery__publication__message_id=2)
+assert len(match.history_product) == 64 and "url" not in match.offer_details
+assert match.price_decision["selected"]["cents"] == 185000
 source=TelegramSource.objects.get(identifier="@synthetic")
 assert source.cursor == 2 and source.last_success_at
 state=WorkerState.objects.get(pk=1)
@@ -195,7 +198,7 @@ assert state.heartbeat_at and state.bot_offset == 8 and state.last_failure == "B
 with connection.cursor() as cursor:
     assert cursor.execute("PRAGMA journal_mode").fetchone() == ("delete",)
     assert cursor.execute("PRAGMA integrity_check").fetchone() == ("ok",)
-print("Graceful stop, checkpoint, heartbeat, interrupted delivery, bot offset and restart deduplication verified.")
+print("Graceful stop, checkpoint, heartbeat, interrupted delivery, bot offset, price evidence and restart deduplication verified.")
 '
 
 snapshot="$(compose run -T --rm --no-deps -v "$scratch/backups:/app/.local/backups" web \

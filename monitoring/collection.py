@@ -17,6 +17,7 @@ from alerts.models import Alert
 from .filters import extract_price
 from .matching import OfferMatches, known_product
 from .media_jobs import enqueue, observe_protection
+from .price_history_evidence import history_identity
 from .prices import Offer, PriceDecision
 from .models import AlertMatch, CollectedPublication, Delivery, TelegramLink, TelegramSource, WorkerState
 from .worker import POLL_SECONDS, RECOVERY_WINDOW, OperatorError
@@ -67,6 +68,7 @@ class PricedMatch:
     alert: Alert
     price: PriceDecision
     offer: Offer | None
+    history_product: str | None = None
 
 
 def prepare_page(messages):
@@ -77,13 +79,17 @@ def prepare_page(messages):
     for message in messages:
         text = getattr(message, "message", None) or ""
         offers = OfferMatches.prepare(text, flexible=flexible) if compiled else None
+        history_product = None
+        if offers and len(offers.offers) == 1 and getattr(message, "noforwards", None) is False:
+            history_product = history_identity(offers.offers[0])
         price = extract_price(text) if text else None
         matches = defaultdict(list)
         for alert, rule in compiled:
             matched = offers.match_offer(rule)
             if matched is not None:
                 offer, decision = matched
-                matches[alert.owner_id].append(PricedMatch(alert, decision, known_product(offer, decision)))
+                product = known_product(offer, decision)
+                matches[alert.owner_id].append(PricedMatch(alert, decision, product, history_product if product else None))
         prepared.append((message, price, matches))
     return prepared
 
@@ -150,6 +156,7 @@ def persist_page(source, prepared, username, cursor, started, more, gap=False):
     AlertMatch.objects.bulk_create([
         AlertMatch(delivery=delivery, alert=match.alert, name=match.alert.name,
                    alert_updated_at=match.alert.updated_at, price_decision=match.price.snapshot(),
+                   history_product=match.history_product if can_derive else None,
                    offer_details=match.offer.quality.snapshot(current.allow_commercial_links is True)
                    if can_derive and match.offer else None)
         for delivery, matched_alerts, can_derive in deliveries for match in matched_alerts

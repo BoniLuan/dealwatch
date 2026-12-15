@@ -2,9 +2,9 @@
 
 **Current baseline:** DealWatch 0.5.0 is the current release line. See the [release record](ops/RELEASE-0.5.0.md) and the [current product contract](SPEC.md).
 
-## Next planned development
+## Price history per alert
 
-- **Price history per alert**, subject to feedback from beta users. Validate the usefulness of a per-alert view before committing to scope, aggregation, retention or a schema change. Start from the scoped product and price snapshots and preserve account isolation. A per-alert price history is a proposal, separate from the existing delivery history.
+- 0.6.0 adds a private view of comparable prices per alert. During normal beta use, review whether direct links identify enough products, whether condition labels are clear, and whether 20 visible points per series are sufficient. See the [0.6.0 release record](ops/RELEASE-0.6.0.md).
 
 ## Operational follow-ups
 

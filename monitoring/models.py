@@ -267,6 +267,7 @@ class AlertMatch(models.Model):
     alert_updated_at = models.DateTimeField()
     price_decision = models.JSONField(null=True, blank=True, editable=False)
     offer_details = models.JSONField(null=True, blank=True, editable=False)
+    history_product = models.CharField(max_length=64, null=True, editable=False)
 
     class Meta:
         constraints = [

@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
@@ -10,11 +11,12 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_POST
-from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from config.fragments import dialog_redirect, wants_fragment
 from monitoring.filters import format_brl, normalize
 from monitoring.matching import assess_offer
+from monitoring.price_history import price_history
 from monitoring.price_display import present_price
 
 from .forms import MAX_SAMPLE_LENGTH, TERM_FIELDS, AlertForm, AlertTestRulesForm, PublicationSampleForm
@@ -41,6 +43,23 @@ class DashboardView(OwnedAlertMixin, ListView):
             )
         )
         return context
+
+
+@method_decorator(never_cache, name="dispatch")
+class AlertPriceHistoryView(OwnedAlertMixin, DetailView):
+    context_object_name = "alert"
+    template_name = "alerts/price_history.html"
+
+    def get_context_data(self, **kwargs):
+        products = price_history(self.object, timezone.now())
+        page = Paginator(products, 10).get_page(self.request.GET.get("pagina"))
+        return super().get_context_data(
+            **kwargs, page=page,
+            products=[
+                {"title": product["title"], "series": [series.display() for series in product["series"].values()]}
+                for product in page
+            ],
+        )
 
 
 class AlertDialogMixin:

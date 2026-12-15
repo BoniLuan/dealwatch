@@ -178,6 +178,14 @@
         <p class="guide-note">O histórico fica disponível por {{ retention_days }} dias, contados da publicação. Remover um registro só o oculta da sua lista. Isso não apaga a mensagem no Telegram nem provoca reenvio.</p>
       </section>
 
+      <section id="historico-de-precos" aria-labelledby="price-history-title">
+        <h2 id="price-history-title">Histórico de preços</h2>
+        <p>Em <strong>Meus alertas</strong>, escolha <strong>Histórico de preços</strong> no alerta. Cada produto mostra o menor e o último preço observado e o total de observações comparáveis nos últimos {{ retention_days }} dias. Quando há pelo menos dois registros na mesma condição, o gráfico mostra a evolução das últimas 20 observações. Abra a lista para ver os valores com data e hora de Brasília.</p>
+        <p>Compare preços dentro da mesma condição. Ofertas no Pix, parceladas ou com cupom aparecem em séries separadas quando essas condições são identificadas. O valor é o total do produto, sem somar frete nem descontar cashback. O DealWatch registra o preço divulgado e não verifica estoque, regras atuais do cupom ou o menor preço do mercado.</p>
+        <p>O agrupamento exige um link direto identificável, o mesmo título e, quando informado, o mesmo vendedor. Mudanças de anúncio, variante ou link podem gerar séries separadas. Anúncios ambíguos e registros anteriores à versão 0.6.0 continuam na lista de notificações quando elegíveis. Republicações com o mesmo preço e condição em até seis horas contam uma vez na série.</p>
+        <p>Pausar ou editar o alerta preserva os preços já observados. Excluir o alerta remove o acesso a sua série. Quando você oculta uma notificação na <strong>Visão geral</strong>, a oferta deixa de contribuir para o histórico de preços. O histórico considera as notificações confirmadas pelo Telegram.</p>
+      </section>
+
       <section id="privacidade" aria-labelledby="privacy-title">
         <h2 id="privacy-title">Privacidade</h2>
         <p>Seus alertas e seu histórico ficam na sua conta. A vinculação é individual e o mesmo chat privado só pode estar vinculado a uma conta por vez. As fontes são compartilhadas e gerenciadas pelo administrador.</p>
@@ -207,7 +215,8 @@
       <section id="novidades" aria-labelledby="updates-title">
         <h2 id="updates-title">Novidades</h2>
         <dl class="guide-history guide-rules">
-          <div><dt>{{ documented_version }}</dt><dd>Título do produto quando identificável e botão Ver oferta quando houver um link comercial autorizado.</dd></div>
+          <div><dt>{{ documented_version }}</dt><dd>Histórico de preços por alerta com menor e último preço, evolução e condições de compra.</dd></div>
+          <div><dt>0.5.0</dt><dd>Título do produto quando identificável e botão Ver oferta quando houver um link comercial autorizado.</dd></div>
           <div><dt>0.4.0</dt><dd>Confirmação de vínculo no Telegram, comandos de ajuda e estado, e teste de conexão pelo portal.</dd></div>
           <div><dt>0.3.4</dt><dd>Guia público com primeiros passos e exemplos de alertas, preços e notificações.</dd></div>
           <div><dt>0.3.3</dt><dd>Melhor leitura de totais parcelados e de combinações de cupons em anúncios.</dd></div>

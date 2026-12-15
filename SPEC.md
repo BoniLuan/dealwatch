@@ -13,8 +13,10 @@ DealWatch is a personalized deal monitor in beta. See the [current baseline and 
 - Delivery history is private, filterable and paginated. Users can hide their own terminal records individually, as a selection, by filter or in bulk. Hiding keeps the delivery ledger and does not resend or delete a Telegram message.
 - Recovery is bounded to six hours. History, publication metadata and associated media are retained for up to 90 days. Uncertain sends have no automatic retry. The separate six-hour cross-source comparison records potential equivalents per recipient. Production is observational and cross-source suppression is off.
 
+- Each alert has a private price history based on its visible, confirmed notifications from currently authorized, active and unprotected sources. Comparable series keep product identity and purchase conditions separate. Each shows the 90-day observed minimum, latest price and count with up to 20 dated points. Repeated equal observations for the same series within six hours of the first occurrence count once. Alert edits and pauses keep history, while deletion removes access through that alert.
+
 ## Scope boundaries
 
-The app uses source wording as evidence. It can omit a title, omit a link, or report an ambiguous price when the evidence is incomplete. It does not use OCR, AI, external product catalogs, link resolution or scraping. The planned price history per alert is subject to feedback. See the [roadmap](ROADMAP.md#next-planned-development).
+The app uses source wording as evidence. It can omit a title, omit a link, or report an ambiguous price when the evidence is incomplete. It does not use OCR, AI, external product catalogs, link resolution or scraping. Price history requires a reliably identified product and comparable total. Observed prices do not establish availability or market minima. See the [roadmap](ROADMAP.md#price-history-per-alert).
 
 See [architecture](ARCHITECTURE.md) for the security boundaries and worker behavior, md) for earlier validation evidence.

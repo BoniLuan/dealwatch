@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Histórico de preços | DealWatch{% endblock %}
+{% block workspace %}
+  <div class="shell workspace">
+    <a class="text-link" href="{% url 'alerts:dashboard' %}">Voltar para Meus alertas</a>
+    <header class="workspace-header">
+      <div>
+        <h1>Histórico de preços</h1>
+        <p>{{ alert.name }}</p>
+      </div>
+    </header>
+    <p class="price-history-note">Preços divulgados nas ofertas deste alerta nos últimos 90 dias. O menor valor observado pode já ter expirado. Frete e cashback ficam fora da comparação.</p>
+
+    {% for product in products %}
+      <section class="surface price-history-product" aria-labelledby="product-{{ forloop.counter }}">
+        <h2 id="product-{{ forloop.counter }}">{{ product.title }}</h2>
+        {% for series in product.series %}
+          <div class="price-history-series">
+            <h3>{{ series.condition }}</h3>
+            <dl class="price-history-stats">
+              <div><dt>Menor observado</dt><dd>{{ series.minimum }}</dd></div>
+              <div><dt>Último observado</dt><dd>{{ series.latest }}</dd></div>
+              <div><dt>Observações</dt><dd>{{ series.count }}</dd></div>
+            </dl>
+            {% if series.count > 1 %}
+              <p class="field-help">{% if series.at_minimum %}O último preço está no menor patamar observado nesta condição.{% else %}Já houve um preço menor nesta condição.{% endif %}</p>
+              <figure class="price-history-chart" aria-hidden="true">
+                <svg viewBox="0 0 320 102">
+                  <path class="price-history-grid" d="M8 8H312 M8 51H312 M8 94H312"/>
+                  <polyline points="{{ series.chart }}"/>
+                  {% for x, y in series.coordinates %}<circle cx="{{ x }}" cy="{{ y }}" r="3"/>{% endfor %}
+                </svg>
+                <figcaption>
+                  <span>{{ series.first|date:"d/m/Y" }}</span>
+                  <span>{{ series.last|date:"d/m/Y" }}</span>
+                </figcaption>
+              </figure>
+            {% else %}
+              <p class="field-help">Ainda há apenas uma observação nesta condição.</p>
+            {% endif %}
+            <details class="price-history-points" {% if series.count == 1 %}open{% endif %}>
+              <summary>{% if series.count > 20 %}Últimas 20 observações{% else %}Data, hora e preço das observações{% endif %}</summary>
+              <ul>
+                {% for date, price in series.points %}
+                  <li><time datetime="{{ date|date:'c' }}">{{ date|date:"d/m/Y \à\s H:i" }}</time><strong>{{ price }}</strong></li>
+                {% endfor %}
+              </ul>
+            </details>
+          </div>
+        {% endfor %}
+      </section>
+    {% empty %}
+      <section class="surface empty-state">
+        <h2>Ainda não há preços comparáveis</h2>
+        <p>O histórico usa notificações visíveis de ofertas com produto, preço e condições identificáveis. Ofertas sem dados suficientes ficam no histórico de notificações.</p>
+      </section>
+    {% endfor %}
+    {% if page.has_other_pages %}
+      <nav class="row-actions" aria-label="Páginas de produtos">
+        {% if page.has_previous %}<a class="button button--outline" href="?pagina={{ page.previous_page_number }}">Anterior</a>{% endif %}
+        <span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="button button--outline" href="?pagina={{ page.next_page_number }}">Próxima</a>{% endif %}
+      </nav>
+    {% endif %}
+    <a class="text-link" href="{% url 'guide' %}#historico-de-precos">Como o histórico de preços funciona</a>
+  </div>
+{% endblock %}

@@ -45,6 +45,7 @@
                 </div>
               </div>
               <div class="row-actions">
+                <a class="button button--outline button--small" href="{% url 'alerts:price_history' alert.pk %}">{% trans "Histórico de preços" %}</a>
                 <a class="button button--outline button--small" href="{% url 'alerts:edit' alert.pk %}" data-open-dialog="editor">{% include "components/icon.html" with name="edit" only %}{% trans "Editar" %}</a>
                 {% if alert.is_active %}
                   <form method="post" action="{% url 'alerts:pause' alert.pk %}">

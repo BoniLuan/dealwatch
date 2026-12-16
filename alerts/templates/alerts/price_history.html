@@ -3,7 +3,7 @@
 {% block title %}Histórico de preços | DealWatch{% endblock %}
 {% block workspace %}
   <div class="shell workspace">
-    <a class="text-link" href="{% url 'alerts:dashboard' %}">Voltar para Meus alertas</a>
+    <a class="text-link" href="{% url 'alerts:price_index' %}">Escolher outro alerta</a>
     <header class="workspace-header">
       <div>
         <h1>Histórico de preços</h1>
@@ -54,6 +54,7 @@
       <section class="surface empty-state">
         <h2>Ainda não há preços comparáveis</h2>
         <p>O histórico usa notificações visíveis de ofertas com produto, preço e condições identificáveis. Ofertas sem dados suficientes ficam no histórico de notificações.</p>
+        <p>As observações começam na versão 0.6.0. Os registros anteriores continuam na Visão geral.</p>
       </section>
     {% endfor %}
     {% if page.has_other_pages %}

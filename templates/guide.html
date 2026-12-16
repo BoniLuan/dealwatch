@@ -180,15 +180,23 @@
 
       <section id="historico-de-precos" aria-labelledby="price-history-title">
         <h2 id="price-history-title">Histórico de preços</h2>
-        <p>Em <strong>Meus alertas</strong>, escolha <strong>Histórico de preços</strong> no alerta. Cada produto mostra o menor e o último preço observado e o total de observações comparáveis nos últimos {{ retention_days }} dias. Quando há pelo menos dois registros na mesma condição, o gráfico mostra a evolução das últimas 20 observações. Abra a lista para ver os valores com data e hora de Brasília.</p>
+        <p>Abra <strong>Meus alertas → Histórico de preços</strong> e escolha um alerta. Você também pode abrir o histórico no próprio cartão do alerta. Cada produto mostra o menor e o último preço observado e o total de observações comparáveis nos últimos {{ retention_days }} dias. Quando há pelo menos dois registros na mesma condição, o gráfico mostra a evolução das últimas 20 observações. Abra a lista para ver os valores com data e hora de Brasília.</p>
         <p>Compare preços dentro da mesma condição. Ofertas no Pix, parceladas ou com cupom aparecem em séries separadas quando essas condições são identificadas. O valor é o total do produto, sem somar frete nem descontar cashback. O DealWatch registra o preço divulgado e não verifica estoque, regras atuais do cupom ou o menor preço do mercado.</p>
         <p>O agrupamento exige um link direto identificável, o mesmo título e, quando informado, o mesmo vendedor. Mudanças de anúncio, variante ou link podem gerar séries separadas. Anúncios ambíguos e registros anteriores à versão 0.6.0 continuam na lista de notificações quando elegíveis. Republicações com o mesmo preço e condição em até seis horas contam uma vez na série.</p>
         <p>Pausar ou editar o alerta preserva os preços já observados. Excluir o alerta remove o acesso a sua série. Quando você oculta uma notificação na <strong>Visão geral</strong>, a oferta deixa de contribuir para o histórico de preços. O histórico considera as notificações confirmadas pelo Telegram.</p>
       </section>
 
+      <section id="minhas-fontes" aria-labelledby="sources-title">
+        <h2 id="sources-title">Minhas fontes</h2>
+        <p>Na navegação do painel, abra <strong>Minhas fontes</strong>. Canais públicos verificados e autorizados começam habilitados para todas as contas. Fontes privadas ou protegidas exigem acesso concedido pelo administrador.</p>
+        <p>Use <strong>Desabilitar</strong> para interromper novas notificações da fonte na sua conta. O histórico fica disponível e as entregas pendentes são canceladas. Um envio já iniciado no Telegram pode terminar. Habilitar novamente permite novas correspondências.</p>
+        <p>Para sugerir um canal público, envie <code>@canal</code> ou <code>https://t.me/canal</code>. Você pode enviar até três solicitações em 24 horas e manter até cinco pendentes. Acompanhe o estado das suas solicitações na mesma página. A aprovação prepara o cadastro para o administrador concluir a autorização da fonte.</p>
+        <p>Você pode repetir uma solicitação rejeitada após 30 dias. Solicitações concluídas ficam disponíveis por 90 dias após a decisão. Solicitações ainda pendentes expiram 90 dias após o registro do canal.</p>
+      </section>
+
       <section id="privacidade" aria-labelledby="privacy-title">
         <h2 id="privacy-title">Privacidade</h2>
-        <p>Seus alertas e seu histórico ficam na sua conta. A vinculação é individual e o mesmo chat privado só pode estar vinculado a uma conta por vez. As fontes são compartilhadas e gerenciadas pelo administrador.</p>
+        <p>Seus alertas, seu histórico, suas preferências de fontes e suas solicitações ficam na sua conta. A vinculação é individual e o mesmo chat privado só pode estar vinculado a uma conta por vez. O administrador gerencia as fontes e o acesso a canais privados.</p>
         <p>Se quiser trocar de chat, escolha <strong>Desvincular Telegram</strong> antes de gerar outro link. Mantenha seu link de vinculação em privado.</p>
       </section>
 
@@ -215,7 +223,8 @@
       <section id="novidades" aria-labelledby="updates-title">
         <h2 id="updates-title">Novidades</h2>
         <dl class="guide-history guide-rules">
-          <div><dt>{{ documented_version }}</dt><dd>Histórico de preços por alerta com menor e último preço, evolução e condições de compra.</dd></div>
+          <div><dt>{{ documented_version }}</dt><dd>Acesso direto ao histórico de preços, preferências individuais de fontes e solicitação de canais públicos.</dd></div>
+          <div><dt>0.6.0</dt><dd>Histórico de preços por alerta com menor e último preço, evolução e condições de compra.</dd></div>
           <div><dt>0.5.0</dt><dd>Título do produto quando identificável e botão Ver oferta quando houver um link comercial autorizado.</dd></div>
           <div><dt>0.4.0</dt><dd>Confirmação de vínculo no Telegram, comandos de ajuda e estado, e teste de conexão pelo portal.</dd></div>
           <div><dt>0.3.4</dt><dd>Guia público com primeiros passos e exemplos de alertas, preços e notificações.</dd></div>

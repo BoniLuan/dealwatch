@@ -15,6 +15,9 @@ DealWatch is a personalized deal monitor in beta. See the [current baseline and 
 
 - Each alert has a private price history based on its visible, confirmed notifications from currently authorized, active and unprotected sources. Comparable series keep product identity and purchase conditions separate. Each shows the 90-day observed minimum, latest price and count with up to 20 dated points. Repeated equal observations for the same series within six hours of the first occurrence count once. Alert edits and pauses keep history, while deletion removes access through that alert.
 
+- **My sources** lists active authorized public sources and sources explicitly granted to the account. New eligible sources start enabled. Each account can mute its own sources, canceling pending notifications and preserving history. A notification already submitted to Telegram can finish.
+- Authenticated users can request public Telegram channels and view their own pending, approved or rejected status. Administrative approval prepares the source for explicit activation after collection-session verification. Global permissions and content grants are managed separately.
+
 ## Scope boundaries
 
 The app uses source wording as evidence. It can omit a title, omit a link, or report an ambiguous price when the evidence is incomplete. It does not use OCR, AI, external product catalogs, link resolution or scraping. Price history requires a reliably identified product and comparable total. Observed prices do not establish availability or market minima. See the [roadmap](ROADMAP.md#price-history-per-alert).

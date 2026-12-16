@@ -46,6 +46,12 @@ class DashboardView(OwnedAlertMixin, ListView):
 
 
 @method_decorator(never_cache, name="dispatch")
+class AlertPriceIndexView(OwnedAlertMixin, ListView):
+    context_object_name = "alerts"
+    template_name = "alerts/price_index.html"
+
+
+@method_decorator(never_cache, name="dispatch")
 class AlertPriceHistoryView(OwnedAlertMixin, DetailView):
     context_object_name = "alert"
     template_name = "alerts/price_history.html"

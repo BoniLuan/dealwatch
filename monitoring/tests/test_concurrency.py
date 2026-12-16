@@ -43,6 +43,7 @@ from alerts.models import Alert
 
 client = Client(HTTP_HOST="localhost")
 client.force_login(get_user_model().objects.get(username="editor"))
+assert client.post("/notificacoes/fontes/solicitar/", {"channel": "https://t.me/same_source"}).status_code == 302
 for index in range(35):
     if index == 1:
         confirmation = client.get("/notificacoes/historico/remover/", {"scope": "selected", "delivery": 1})
@@ -58,16 +59,19 @@ assert Alert.objects.get(pk=1).name == "Edited 34"
 
 WORKER = f"""
 from types import SimpleNamespace
+from django.contrib.auth import get_user_model
 from django.utils import timezone
 from monitoring.bot import DeliveryResult
 from monitoring.collection import prepare_page, persist_page
 from monitoring.delivery import claim_next, finish_delivery
 from monitoring.models import Delivery, TelegramSource
+from monitoring.source_requests import request_source
 
 other = TelegramSource.objects.get(pk=2)
 now = timezone.now()
+request_source(get_user_model().objects.get(username="editor"), "@same_source", now)
 copy = SimpleNamespace(id=1, date=now, message={SAMPLE!r}, noforwards=False)
-persist_page(other, prepare_page([copy]), "", 1, now, False)
+persist_page(other, prepare_page([copy]), "source_second", 1, now, False)
 observed = claim_next(timezone.now())
 assert observed is not None
 finish_delivery(observed[0], DeliveryResult(Delivery.Status.SENT, 124), timezone.now())
@@ -76,7 +80,7 @@ for index in range(1, 36):
     source = TelegramSource.objects.get(pk=1)
     now = timezone.now()
     publication = SimpleNamespace(id=index, date=now, message="split R$ 1.900", noforwards=False)
-    persist_page(source, prepare_page([publication]), "", index, now, False)
+    persist_page(source, prepare_page([publication]), "source", index, now, False)
     item = claim_next(timezone.now())
     assert item is not None, index
     finish_delivery(item[0], DeliveryResult(Delivery.Status.SENT, index), timezone.now())
@@ -85,8 +89,10 @@ for index in range(1, 36):
 CHECK = """
 from django.db import connection
 from alerts.models import Alert
-from monitoring.models import CollectedPublication, Delivery, TelegramSource
+from monitoring.models import CollectedPublication, Delivery, SourceProposal, SourceRequest, TelegramSource
 
+assert SourceProposal.objects.filter(identifier="@same_source").count() == 1
+assert SourceRequest.objects.count() == 1
 assert Alert.objects.get(pk=1).name == "Edited 34"
 assert TelegramSource.objects.get(pk=1).cursor == 35
 assert CollectedPublication.objects.count() == 37

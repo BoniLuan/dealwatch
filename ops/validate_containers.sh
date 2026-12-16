@@ -44,7 +44,7 @@ mkdir "$scratch/data" "$scratch/telegram" "$scratch/backups" "$scratch/restore"
 python3 -c 'import secrets; print(secrets.token_urlsafe(48))' > "$scratch/synthetic-web-key"
 export DEALWATCH_STORAGE="$scratch/data" DEALWATCH_WEB_SECRET_FILE="$scratch/synthetic-web-key"
 export DEALWATCH_WORKER_PRIVATE="$scratch/telegram"
-export DEALWATCH_UID="$(id -u)" DEALWATCH_GID="$(id -g)" DEALWATCH_IMAGE="${DEALWATCH_IMAGE:-dealwatch:0.6.0}"
+export DEALWATCH_UID="$(id -u)" DEALWATCH_GID="$(id -g)" DEALWATCH_IMAGE="${DEALWATCH_IMAGE:-dealwatch:0.6.1}"
 export DEALWATCH_BOT_USERNAME=DealWatchExampleBot
 export DEALWATCH_ALLOWED_HOSTS="" DEALWATCH_CSRF_TRUSTED_ORIGINS=""
 export DEALWATCH_TRUSTED_PROXY_IPS="" DEALWATCH_HSTS_SECONDS=0
@@ -57,7 +57,7 @@ compose run --rm --no-deps web python manage.py makemigrations --check --dry-run
 
 if [[ "$*" != *"--skip-suite"* ]]; then
     docker run --rm --network none --read-only --tmpfs /tmp:rw,size=32m --memory 640m --cpus .75 \
-    "${DEALWATCH_TEST_IMAGE:-dealwatch:0.6.0-test}" python manage.py test --verbosity 1
+    "${DEALWATCH_TEST_IMAGE:-dealwatch:0.6.1-test}" python manage.py test --verbosity 1
 fi
 docker run --rm --network none "$DEALWATCH_IMAGE" python -m pip --no-cache-dir check
 docker run --rm --network none "$DEALWATCH_IMAGE" python -c \
@@ -95,10 +95,10 @@ status() {
     curl --noproxy '*' --silent --show-error --output /dev/null --write-out '%{http_code}' "$url$1"
 }
 for path in / /login/ /healthz/ /static/dealwatch.css /static/admin/css/base.css \
-    /alertas/ /alertas/1/precos/ /notificacoes/historico/ /admin/ /.local/data/dealwatch.sqlite3 /.local/telegram/dealwatch.session; do
+    /alertas/ /alertas/precos/ /alertas/1/precos/ /notificacoes/fontes/ /notificacoes/historico/ /admin/ /.local/data/dealwatch.sqlite3 /.local/telegram/dealwatch.session; do
     case "$path" in
         /.local/*) expected=404 ;;
-        /alertas/*|/notificacoes/historico/|/admin/) expected=302 ;;
+        /alertas/*|/notificacoes/fontes/|/notificacoes/historico/|/admin/) expected=302 ;;
         *) expected=200 ;;
     esac
     actual="$(status "$path")"
@@ -137,7 +137,7 @@ user = get_user_model().objects.create_user("c1-synthetic")
 alert = Alert.objects.create(owner=user, name="Synthetic", required_terms="split")
 link = TelegramLink.objects.create(user=user, chat_id=123, linked_at=now)
 source = TelegramSource.objects.create(name="Synthetic", identifier="@synthetic", is_authorized=True,
-                                       peer_id=-1000000000001, cursor=1, covered_until=now)
+                                       peer_id=-1000000000001, cursor=1, covered_until=now, public_audience=True)
 publication = CollectedPublication.objects.create(source=source, peer_id=source.peer_id, message_id=1, published_at=now)
 delivery = Delivery.objects.create(publication=publication, user=user, link_id_at_match=link.pk, linked_at_match=now)
 AlertMatch.objects.create(delivery=delivery, alert=alert, name=alert.name, alert_updated_at=alert.updated_at)

@@ -67,7 +67,7 @@ class DiscoveryAdminTests(TestCase):
              for group in response.context["discovery_groups"]],
             [
                 ("Usuários", ["Contas"]),
-                ("Monitoramento", ["Fontes do Telegram", "Alertas", "Publicações"]),
+                ("Monitoramento", ["Fontes do Telegram", "Solicitações de fontes", "Alertas", "Publicações"]),
                 ("Notificações", ["Entregas"]),
                 ("Operações", ["Saúde da operação"]),
                 ("Configurações", ["Grupos e permissões"]),

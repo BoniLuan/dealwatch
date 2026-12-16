@@ -24,6 +24,7 @@ GROUPS = (
     )),
     (_("Monitoramento"), (
         ("monitoring.telegramsource", _("Fontes do Telegram"), "send"),
+        ("monitoring.sourceproposal", _("Solicitações de fontes"), "document"),
         ("alerts.alert", _("Alertas"), "tag"),
         ("monitoring.collectedpublication", _("Publicações"), "document"),
     )),

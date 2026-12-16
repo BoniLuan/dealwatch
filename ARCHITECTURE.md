@@ -31,6 +31,16 @@ A photo requires specific storage authorization. Web display and bot redistribut
 
 Media files reside in a private quota-limited mount outside static paths. The worker writes files atomically and the web mount is read-only. SQLite stores bounded metadata and checksums, rather than photo blobs. Eligible photos can enrich history after an offer goes out as text, and missing files use placeholders.
 
+## Source audience and requests
+
+Active, globally authorized sources have a verified public audience or explicit account grants. A successful peer check establishes whether a channel is public and unprotected. A private or protected channel requires an account grant to appear in the portal or produce new notifications. The migration marks the existing verified public sources without changing their collection, sharing, or media permissions. A newly available source starts enabled for each eligible account.
+
+A unique account-source preference records when the account disabled the source. The worker excludes muted or ineligible accounts during matching and rechecks eligibility when persisting and reserving deliveries. Disabling suppresses pending rows in the same immediate SQLite transaction. The sender checks the account again immediately before text or photo I/O. A disable followed by a re-enable still invalidates older reserved deliveries. A Telegram request already in progress can finish and record its result. Historical deliveries and price series retain their original visibility rules.
+
+An authenticated user submits a canonical public handle. Pending equivalent requests share a proposal, with separate private receipts for the applicants. SQLite immediate transactions serialize quota and duplicate checks. The worker validates only records explicitly queued by staff, using the existing authenticated collection session. It resolves the exact handle, checks a canonical broadcast identity, and reads at most one message. It never joins a channel. Approval records staff, time and an internal reason, and can prepare an inactive, unauthorized source with the pinned peer. Separate source activation requires fresh validation and explicit collection authorization. Existing content and media grants control all further use.
+
+A background task coalesces administrative notices into one batch per 15 minutes for up to five active linked superusers. The message contains a generic notice and a link to Admin. A claimed batch is attempted once. Transport errors are isolated from the offer queue.
+
 ## Collection, delivery and Telegram linking
 
 1. Telethon pins each authorized source's peer and maintains its own checkpoint. The first scan establishes a baseline. Each subsequent poll reads up to 100 posts per source, oldest first, on a 15-second polling cadence. The checkpoint commits with publication and delivery rows. The six-hour recovery window is bounded by publication time. Gaps are recorded when older history cannot be recovered. A silent source can still have successful scans.

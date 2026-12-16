@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Histórico de preços | DealWatch{% endblock %}
+{% block workspace %}
+  <div class="shell workspace">
+    <header class="workspace-header"><div>
+      <h1>Histórico de preços</h1>
+      <p>Escolha um alerta para consultar os preços e as condições de compra observados.</p>
+    </div></header>
+    {% include "alerts/section_nav.html" %}
+    <section class="surface alerts-panel" aria-labelledby="price-alerts">
+      <h2 id="price-alerts">Escolha um alerta</h2>
+      {% if alerts %}
+        <ul class="alert-list">
+          {% for alert in alerts %}
+            <li>
+              <strong>{{ alert.name }}</strong>
+              <a class="button button--outline button--small" href="{% url 'alerts:price_history' alert.pk %}" aria-label="Ver preços de {{ alert.name }}">Ver preços</a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Crie um alerta para começar a acompanhar preços.</p>
+        <a class="text-link" href="{% url 'alerts:create' %}">Criar alerta</a>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

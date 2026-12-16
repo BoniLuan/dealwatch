@@ -1,0 +1,6 @@
+{% with route=request.resolver_match.url_name %}
+  <nav class="row-actions alert-section-nav" aria-label="Seções de Meus alertas">
+    <a class="button {% if route == 'dashboard' %}button--primary{% else %}button--outline{% endif %}" href="{% url 'alerts:dashboard' %}"{% if route == 'dashboard' %} aria-current="page"{% endif %}>Seus alertas</a>
+    <a class="button {% if route == 'price_index' or route == 'price_history' %}button--primary{% else %}button--outline{% endif %}" href="{% url 'alerts:price_index' %}"{% if route == 'price_index' %} aria-current="page"{% elif route == 'price_history' %} aria-current="location"{% endif %}>Histórico de preços</a>
+  </nav>
+{% endwith %}

@@ -5,6 +5,7 @@ from . import views
 app_name = "alerts"
 
 urlpatterns = [
+    path("precos/", views.AlertPriceIndexView.as_view(), name="price_index"),
     path("", views.DashboardView.as_view(), name="dashboard"),
     path("testar/", views.test_alert_rules, name="test_rules"),
     path("<int:pk>/testar/", views.test_alert_rules, name="test_saved_rules"),

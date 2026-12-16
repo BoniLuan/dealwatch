@@ -6,6 +6,10 @@
 
 - 0.6.0 adds a private view of comparable prices per alert. During normal beta use, review whether direct links identify enough products, whether condition labels are clear, and whether 20 visible points per series are sufficient. See the [0.6.0 release record](ops/RELEASE-0.6.0.md).
 
+## Source management
+
+- 0.6.1 surfaces the price-history navigation and adds personal source preferences and public channel requests. Observe the intake and verification flow during regular beta use.
+
 ## Operational follow-ups
 
 - Keep cross-source equivalence observational. Active suppression remains off. Evaluate real observations against the [activation criteria](ops/RELEASE-0.5.0.md#observation-and-activation) and obtain explicit approval before a mode change.

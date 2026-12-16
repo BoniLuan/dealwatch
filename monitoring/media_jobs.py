@@ -53,12 +53,16 @@ def _thumbnail(message):
 
 
 @transaction.atomic
-def observe_protection(source, flag):
+@transaction.atomic
+def observe_protection(source, flag, username=None):
     current = TelegramSource.objects.filter(pk=source.pk, peer_id=source.peer_id)
+    fields = {"public_audience": bool(username), "public_username": username} if username is not None else {}
     if flag is True:
         current.exclude(media_unprotected=False).update(media_revision=F("media_revision") + 1, media_unprotected=False)
     else:
-        current.update(media_unprotected=True if flag is False else None)
+        fields["media_unprotected"] = True if flag is False else None
+    if fields:
+        current.update(**fields)
 
 
 def enqueue(source, messages_by_publication, now):

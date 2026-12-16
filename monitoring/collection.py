@@ -18,6 +18,8 @@ from .filters import extract_price
 from .matching import OfferMatches, known_product
 from .media_jobs import enqueue, observe_protection
 from .price_history_evidence import history_identity
+from .source_access import eligible_owners
+from .source_review import queued_validation, validate_source
 from .prices import Offer, PriceDecision
 from .models import AlertMatch, CollectedPublication, Delivery, TelegramLink, TelegramSource, WorkerState
 from .worker import POLL_SECONDS, RECOVERY_WINDOW, OperatorError
@@ -28,9 +30,10 @@ SOURCE_RETRY = timedelta(seconds=60)
 
 
 def source_failed(pk, error, now):
+    fields = {"public_audience": False} if error == "ChannelPrivateError" else {}
     TelegramSource.objects.filter(pk=pk).update(
         last_failure_at=now, last_failure=error, retry_at=now + SOURCE_RETRY,
-        public_username="", media_unprotected=None,
+        public_username="", media_unprotected=None, **fields,
     )
 
 
@@ -71,8 +74,11 @@ class PricedMatch:
     history_product: str | None = None
 
 
-def prepare_page(messages):
+def prepare_page(messages, source=None, username=""):
     alerts = Alert.objects.filter(is_active=True, owner__is_active=True).order_by("pk")
+    if source is not None:
+        owners = eligible_owners(source, set(alerts.values_list("owner_id", flat=True)), username)
+        alerts = alerts.filter(owner_id__in=owners)
     compiled = [(alert, alert.to_filter()) for alert in alerts]
     flexible = any(rule.is_flexible for _, rule in compiled)
     prepared = []
@@ -126,6 +132,7 @@ def persist_page(source, prepared, username, cursor, started, more, gap=False):
             ), matches, current.media_unprotected is True and getattr(message, "noforwards", None) is False))
     CollectedPublication.objects.bulk_create([item for item, _, _ in records])
     owners = {owner for _, matches, _ in records for owner in matches}
+    owners = eligible_owners(current, owners, username)
     links = {
         link.user_id: link for link in TelegramLink.objects.filter(
             user_id__in=owners, user__is_active=True, chat_id__isnull=False, linked_at__isnull=False,
@@ -171,6 +178,7 @@ def persist_page(source, prepared, username, cursor, started, more, gap=False):
         )
     fields = {
         "cursor": cursor, "last_success_at": now, "retry_at": None, "public_username": username,
+        "public_audience": bool(username),
     }
     if not more:
         fields["covered_until"] = started
@@ -205,10 +213,10 @@ async def collect_source(client, source, db):
     source = await db(pin_peer, source, utils.get_peer_id(entity))
     if source is None:
         return
-    await db(observe_protection, source, entity.noforwards)
     username = entity.username or ""
     if entity.noforwards or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{3,31}", username):
         username = ""
+    await db(observe_protection, source, entity.noforwards, username)
     started = timezone.now()
     if source.cursor is None:
         latest = await client.get_messages(entity, limit=1)
@@ -227,7 +235,7 @@ async def collect_source(client, source, db):
     eligible = [message for message in messages if message.date >= cutoff]
     if messages:
         cursor = max(cursor, messages[-1].id)
-    prepared = await db(prepare_page, eligible) if eligible else []
+    prepared = await db(prepare_page, eligible, source, username) if eligible else []
     await db(persist_page, source, prepared, username, cursor, started, more, gap or len(eligible) < len(messages))
 
 
@@ -243,7 +251,8 @@ async def collect_cycle(client, db):
     if state.collection_after and state.collection_after > now:
         return
     sources = await db(due_sources, now)
-    if not sources:
+    validation = await db(queued_validation)
+    if not sources and validation is None:
         return
     if not client.is_connected():
         await asyncio.wait_for(client.connect(), timeout=30)
@@ -263,6 +272,13 @@ async def collect_cycle(client, db):
             await db(source_failed, source.pk, reason, timezone.now())
             if not client.is_connected():
                 raise ConnectionError("Telegram connection lost") from None
+    if validation is not None:
+        try:
+            await validate_source(client, db, validation)
+        except errors.FloodWaitError as error:
+            await db(worker_failure, "Source validation: FloodWait", collection_after=timezone.now() + timedelta(seconds=error.seconds))
+        except errors.UnauthorizedError:
+            raise OperatorError("Telegram authorization was lost.") from None
 
 
 async def collect_forever(client, db):

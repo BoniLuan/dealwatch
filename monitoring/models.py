@@ -78,6 +78,14 @@ class TelegramSource(models.Model):
     retry_at = models.DateTimeField(null=True, editable=False)
     last_gap_at = models.DateTimeField(null=True, editable=False)
     public_username = models.CharField(max_length=32, blank=True, editable=False)
+    public_audience = models.BooleanField(null=True, editable=False)
+    allowed_users = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="+", verbose_name=_("Contas autorizadas"),
+        help_text=_("Autoriza contas específicas, inclusive em canais privados ou protegidos."),
+    )
+    validation_requested_at = models.DateTimeField(null=True, editable=False)
+    validated_at = models.DateTimeField(null=True, editable=False)
+    validation_result = models.CharField(max_length=24, blank=True, null=True, editable=False)
 
     class Meta:
         ordering = ["name", "pk"]
@@ -97,6 +105,58 @@ class TelegramSource(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class SourcePreference(models.Model):
+    source = models.ForeignKey(TelegramSource, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    enabled = models.BooleanField(default=True)
+    disabled_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["source", "user"], name="unique_source_preference")]
+
+
+class SourceProposal(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Pendente")
+        APPROVED = "approved", _("Aprovada")
+        REJECTED = "rejected", _("Rejeitada")
+
+    identifier = models.CharField(_("Canal"), max_length=33)
+    status = models.CharField(_("Estado"), max_length=8, choices=Status, default=Status.PENDING)
+    created_at = models.DateTimeField(_("Recebida em"), auto_now_add=True)
+    decided_at = models.DateTimeField(_("Avaliada em"), null=True, db_index=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+",
+        verbose_name=_("Responsável"),
+    )
+    reason = models.CharField(_("Motivo"), max_length=240, blank=True)
+    validation_requested_at = models.DateTimeField(null=True)
+    validated_at = models.DateTimeField(null=True)
+    validated_peer_id = models.BigIntegerField(null=True)
+    validation_result = models.CharField(max_length=24, blank=True)
+    notice_pending = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = _("solicitação de fonte")
+        verbose_name_plural = _("solicitações de fontes")
+        constraints = [models.UniqueConstraint(
+            fields=["identifier"], condition=models.Q(status="pending"), name="unique_pending_source_proposal",
+        )]
+
+    def __str__(self):
+        return self.identifier
+
+
+class SourceRequest(models.Model):
+    proposal = models.ForeignKey(SourceProposal, on_delete=models.CASCADE, related_name="requests")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["proposal", "user"], name="unique_source_requester")]
+        indexes = [models.Index(fields=["user", "created_at"])]
 
 
 class TelegramLink(models.Model):
@@ -246,6 +306,8 @@ class Delivery(models.Model):
         return {
             "expired": _("A publicação saiu da janela de envio."),
             "source_disabled": _("A coleta da fonte foi desativada."),
+            "source_muted": _("Você desabilitou esta fonte antes do envio."),
+            "source_access": _("Sua conta perdeu o acesso à fonte antes do envio."),
             "recipient_changed": _("A conta ou a vinculação mudou antes do envio."),
             "alerts_changed": _("Os alertas mudaram antes do envio."),
             "cross_source_duplicate": _("Uma oferta equivalente já foi enviada por outra fonte."),
@@ -286,6 +348,7 @@ class WorkerState(models.Model):
     last_failure = models.CharField(max_length=64, blank=True)
     collection_after = models.DateTimeField(null=True)
     send_after = models.DateTimeField(null=True)
+    source_notice_at = models.DateTimeField(null=True, editable=False)
 
     class Meta:
         verbose_name = _("estado do worker")

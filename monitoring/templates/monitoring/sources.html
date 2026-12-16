@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Minhas fontes | DealWatch{% endblock %}
+{% block workspace %}
+  <div class="shell workspace">
+    <header class="workspace-header">
+      <div><h1>Minhas fontes</h1><p>Escolha de quais canais deseja receber ofertas dos seus alertas.</p></div>
+    </header>
+    <section class="surface alerts-panel" aria-labelledby="available-sources">
+      <h2 id="available-sources">Fontes disponíveis</h2>
+      {% if sources %}
+        <ul class="alert-list">
+          {% for source in sources %}
+            <li>
+              <div class="alert-title">
+                <strong>{{ source.name }}</strong>
+                {% if source.muted %}<span class="status">Desabilitada</span>
+                {% else %}<span class="status status--active">Habilitada</span>{% endif %}
+              </div>
+              {% if source.muted %}
+                <form method="post" action="{% url 'monitoring:source_enable' source.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="button button--outline button--small" aria-label="Habilitar {{ source.name }}">Habilitar</button>
+                </form>
+              {% else %}
+                <form method="post" action="{% url 'monitoring:source_disable' source.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="button button--outline button--small" aria-label="Desabilitar {{ source.name }}">Desabilitar</button>
+                </form>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Nenhuma fonte está disponível para sua conta no momento.</p>
+      {% endif %}
+    </section>
+    <section class="surface alerts-panel" aria-labelledby="request-source">
+      <h2 id="request-source">Solicitar uma fonte</h2>
+      <p>Envie o endereço de um canal público para avaliação. Você pode registrar até três solicitações a cada 24 horas e manter até cinco pendentes.</p>
+      <form class="source-request-form" method="post" action="{% url 'monitoring:source_request' %}">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="button button--primary">Enviar solicitação</button>
+      </form>
+    </section>
+    <section class="surface alerts-panel" aria-labelledby="source-status">
+      <h2 id="source-status">Solicitações recentes</h2>
+      {% if requests %}
+        <ul class="alert-list">
+          {% for entry in requests %}
+            <li><strong>{{ entry.proposal.identifier }}</strong><span class="status">{{ entry.proposal.get_status_display }}</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Você ainda não solicitou nenhum canal.</p>
+      {% endif %}
+      {% if requests.has_other_pages %}
+        <nav class="row-actions alert-section-nav" aria-label="Páginas de solicitações">
+          {% if requests.has_previous %}<a class="button button--outline button--small" href="?pagina={{ requests.previous_page_number }}#source-status">Anterior</a>{% endif %}
+          <span>Página {{ requests.number }} de {{ requests.paginator.num_pages }}</span>
+          {% if requests.has_next %}<a class="button button--outline button--small" href="?pagina={{ requests.next_page_number }}#source-status">Próxima</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

@@ -11,6 +11,7 @@ from .collection import collect_forever, worker_failure
 from .delivery import maintain, send_forever, start_worker
 from .linking import apply_updates, current_offset
 from .media_jobs import media_forever
+from .source_notices import source_notices
 from .worker import POLL_SECONDS
 
 
@@ -69,6 +70,7 @@ async def run_worker(client, bot, bot_id):
                 tasks.create_task(poll_bot(bot, db_call)),
                 tasks.create_task(heartbeat(db_call)),
                 tasks.create_task(configure_command_menu(bot)),
+                tasks.create_task(source_notices(bot, db_call)),
             ]
             tasks.create_task(send_forever(bot, db_call, stopping))
             tasks.create_task(connection_checks(bot, db_call, stopping))

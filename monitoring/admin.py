@@ -1,6 +1,8 @@
 from django import forms
 from django.contrib import admin
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
@@ -8,11 +10,26 @@ from django.utils.translation import gettext_lazy as _
 from config.admin_models import DiscoveryListAdmin, OperationalReadOnlyAdmin
 
 from .filters import format_brl
-from .models import CollectedPublication, Delivery, TelegramSource, WorkerState
+from .models import CollectedPublication, Delivery, SourceProposal, TelegramSource, WorkerState
+from .source_requests import approval_error, decide_source, queue_validation, validation_fresh
 
 SOURCE_HEALTH = (
     "cursor", "last_attempt_at", "last_success_at", "last_failure_at", "last_failure", "last_gap_at",
 )
+VALIDATION_LABELS = {
+    "ok": _("Canal verificado"),
+    "inaccessible": _("Canal inacessível pela sessão de coleta"),
+    "not_channel": _("O endereço precisa apontar para um canal de transmissão"),
+    "canonical_mismatch": _("O endereço informado difere do endereço canônico"),
+    "identity_changed": _("A identidade do canal mudou"),
+    "duplicate": _("A identidade já pertence a outra fonte"),
+}
+
+
+def validation_display(obj):
+    if obj.validation_requested_at:
+        return _("Aguardando verificação pelo coletor")
+    return VALIDATION_LABELS.get(obj.validation_result, _("Aguardando solicitação de verificação"))
 
 
 class TelegramSourceForm(forms.ModelForm):
@@ -25,6 +42,19 @@ class TelegramSourceForm(forms.ModelForm):
         model = TelegramSource
         fields = "__all__"
 
+    def clean(self):
+        cleaned = super().clean()
+        current = self._initial_source()
+        about_to_activate = cleaned.get("is_active") and cleaned.get("is_authorized") and not (
+            current and current.is_active and current.is_authorized
+        )
+        if about_to_activate and not (current and current.peer_id and validation_fresh(current, timezone.now())):
+            raise forms.ValidationError(_("Salve a fonte e use Validar acesso pelo coletor antes de ativá-la."))
+        return cleaned
+
+    def _initial_source(self):
+        return TelegramSource.objects.filter(pk=self.instance.pk).first() if self.instance.pk else None
+
 
 @admin.register(TelegramSource)
 class TelegramSourceAdmin(DiscoveryListAdmin):
@@ -34,9 +64,12 @@ class TelegramSourceAdmin(DiscoveryListAdmin):
     search_fields = ("name", "identifier")
     search_help_text = _("Busque pelo nome ou endereço do canal.")
     ordering = ("name", "pk")
-    readonly_fields = SOURCE_HEALTH
+    readonly_fields = (*SOURCE_HEALTH, "validation_status", "validated_at")
+    raw_id_fields = ("allowed_users",)
+    actions = ("validate_access",)
     fieldsets = (
         (None, {"fields": ("name", "identifier", "is_active", "is_authorized", "allow_public_links")}),
+        (_("Acesso"), {"fields": ("allowed_users", "validation_status", "validated_at")}),
         (_("Links de ofertas"), {"fields": ("allow_commercial_links",)}),
         (_("Fotos da publicação"), {
             "fields": ("media_storage", "media_history", "media_telegram"),
@@ -44,6 +77,20 @@ class TelegramSourceAdmin(DiscoveryListAdmin):
         }),
         (_("Diagnóstico da coleta"), {"fields": SOURCE_HEALTH, "classes": ("collapse",)}),
     )
+
+    @admin.display(description=_("Validação pelo coletor"))
+    def validation_status(self, obj):
+        return validation_display(obj)
+
+    @admin.action(description=_("Validar acesso pelo coletor"), permissions=["change"])
+    @transaction.atomic
+    def validate_access(self, request, queryset):
+        selected = list(queryset[:2])
+        if len(selected) != 1:
+            self.message_user(request, _("Selecione uma fonte por vez."), level="error")
+            return
+        queue_validation(selected[0], timezone.now())
+        self.message_user(request, _("Verificação enfileirada."))
 
     def get_readonly_fields(self, request, obj=None):
         if obj and obj.peer_id is not None:
@@ -70,12 +117,78 @@ class TelegramSourceAdmin(DiscoveryListAdmin):
             obj.covered_until = None
             obj.retry_at = None
             obj.public_username = ""
-            fields.extend(["cursor", "covered_until", "retry_at", "public_username"])
+            obj.public_audience = False
+            fields.extend(["cursor", "covered_until", "retry_at", "public_username", "public_audience"])
         obj.save(update_fields=fields)
         if not obj.is_active or not obj.is_authorized:
             Delivery.objects.filter(
                 publication__source=obj, status=Delivery.Status.PENDING,
             ).update(status=Delivery.Status.SUPPRESSED, reason="source_disabled", updated_at=timezone.now())
+
+
+class SourceProposalForm(forms.ModelForm):
+    decision = forms.ChoiceField(label=_("Ação"), required=False, choices=(
+        ("", _("Selecione uma ação")), ("validate", _("Validar pelo coletor")),
+        ("approve", _("Aprovar e preparar o cadastro")), ("reject", _("Rejeitar")),
+    ))
+    decision_note = forms.CharField(
+        label=_("Motivo interno da decisão"), max_length=240, required=False, widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+    class Meta:
+        model = SourceProposal
+        fields = ()
+
+    def clean(self):
+        cleaned = super().clean()
+        decision = cleaned.get("decision")
+        if decision and self.instance.status != SourceProposal.Status.PENDING:
+            raise forms.ValidationError(_("A solicitação já foi avaliada."))
+        if decision in {"approve", "reject"} and not cleaned.get("decision_note"):
+            self.add_error("decision_note", _("Registre o motivo da decisão."))
+        if decision == "approve" and (error := approval_error(self.instance, timezone.now())):
+            self.add_error("decision", error)
+        return cleaned
+
+
+@admin.register(SourceProposal)
+class SourceProposalAdmin(DiscoveryListAdmin):
+    form = SourceProposalForm
+    actions = None
+    list_display = ("identifier", "status", "created_at", "requester_count", "validation_status")
+    list_filter = ("status",)
+    ordering = ("-created_at",)
+    readonly_fields = ("identifier", "status", "created_at", "validation_status", "validated_at",
+                       "decided_by", "decided_at", "reason", "requester_count")
+    fields = (*readonly_fields, "decision", "decision_note")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(request_count=Count("requests"))
+
+    @admin.display(description=_("Solicitações"))
+    def requester_count(self, obj):
+        return obj.request_count
+
+    @admin.display(description=_("Validação pelo coletor"))
+    def validation_status(self, obj):
+        return validation_display(obj)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        if request.method == "POST" and request.POST.get("decision") == "approve":
+            if not request.user.has_perms(("monitoring.add_telegramsource", "monitoring.change_telegramsource")):
+                raise PermissionDenied
+        return super().changeform_view(request, object_id, form_url, extra_context)
+
+    def save_model(self, request, obj, form, change):
+        if decision := form.cleaned_data["decision"]:
+            decide_source(obj, request.user, decision, form.cleaned_data["decision_note"], timezone.now())
+            obj.refresh_from_db()
 
 
 @admin.register(WorkerState)

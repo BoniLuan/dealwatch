@@ -83,6 +83,7 @@ class PrivateMediaTests(TransactionTestCase):
         )
         self.channel = Channel(id=123, title="Synthetic", photo=ChatPhotoEmpty(), date=timezone.now(),
                                broadcast=True, noforwards=False)
+        self.source.allowed_users.add(self.reader, self.other)
         for owner in (self.reader, self.other):
             Alert.objects.create(owner=owner, name="SSD", required_terms="SSD")
             TelegramLink.objects.create(user=owner, chat_id=100 + owner.pk, linked_at=timezone.now())

@@ -11,6 +11,7 @@ from .media_jobs import ACQUISITION_TIMEOUT, OUTSTANDING
 from .models import CollectedPublication, Delivery, PublicationPhoto, TelegramLink, WorkerState
 from .notifications import format_notification
 from .private_media import MediaError, read_photo
+from .source_access import source_delivery_block
 from .worker import RECOVERY_WINDOW, RETENTION, OperatorError
 
 Status = Delivery.Status
@@ -51,6 +52,8 @@ def _send_context(delivery, now):
     source = delivery.publication.source
     if not source.is_active or not source.is_authorized:
         return "source_disabled", None, ()
+    if reason := source_delivery_block(delivery, source):
+        return reason, None, ()
     link = TelegramLink.objects.filter(
         user_id=delivery.user_id, pk=delivery.link_id_at_match,
         linked_at=delivery.linked_at_match, chat_id__isnull=False,
@@ -158,10 +161,9 @@ def _refresh_send(pk, chat_id, *, expected_photo=None):
 async def send_claimed(bot, db, claimed):
     pk, chat_id, message = claimed
     if message.caption is None:
-        if message.offer_button_count:
-            message, _ = await db(_refresh_send, pk, chat_id)
-            if message is None:
-                return None
+        message, _ = await db(_refresh_send, pk, chat_id)
+        if message is None:
+            return None
         return await asyncio.to_thread(bot.send, chat_id, message)
     message, photo = await db(_refresh_send, pk, chat_id)
     if message is None:

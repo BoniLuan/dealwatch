@@ -11,6 +11,7 @@
       </div>
       <a class="button button--primary" href="{% url 'alerts:create' %}" data-open-dialog="editor">{% include "components/icon.html" with name="plus" only %}{% trans "Criar alerta" %}</a>
     </header>
+    {% include "alerts/section_nav.html" %}
 
     <dl class="summary-grid">
       <div class="surface summary-item">
@@ -42,10 +43,10 @@
                     {% endif %}
                   </div>
                   {% include "alerts/rule_summary.html" with terms=alert.rule_terms price=alert.max_price_display only %}
+                  <a class="text-link alert-price-link" href="{% url 'alerts:price_history' alert.pk %}" aria-label="Histórico de preços de {{ alert.name }}">Histórico de preços</a>
                 </div>
               </div>
               <div class="row-actions">
-                <a class="button button--outline button--small" href="{% url 'alerts:price_history' alert.pk %}">{% trans "Histórico de preços" %}</a>
                 <a class="button button--outline button--small" href="{% url 'alerts:edit' alert.pk %}" data-open-dialog="editor">{% include "components/icon.html" with name="edit" only %}{% trans "Editar" %}</a>
                 {% if alert.is_active %}
                   <form method="post" action="{% url 'alerts:pause' alert.pk %}">

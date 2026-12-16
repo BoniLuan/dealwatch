@@ -663,7 +663,7 @@ button { cursor: pointer; }
   .app-frame { display: block; }
   .app-sidebar { position: static; min-height: auto; padding: .75rem var(--workspace-gutter); display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: .5rem; border: 0; border-bottom: 1px solid var(--line); }
   .app-sidebar .brand { margin: 0; }
-  .app-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .app-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .app-nav a { justify-content: center; text-align: center; }
   .app-account { margin: 0; padding: 0; border: 0; justify-content: start; }
 }
@@ -974,6 +974,13 @@ body:has(dialog[open]) { overflow: hidden; }
 .price-details { list-style: none; margin: 0 0 .45rem; padding: 0; font-size: .84rem; color: var(--muted); }
 
 .price-history-note { color: var(--muted); max-width: 70ch; }
+.alert-section-nav { margin-block: .8rem 1.1rem; }
+.alert-price-link { display: inline-flex; margin-top: .45rem; min-height: 2.75rem; align-items: center; }
+.source-request-form { margin-top: .8rem; max-width: 32rem; }
+.source-request-form p { display: grid; gap: .3rem; margin-bottom: .65rem; }
+@media (max-width: 420px) {
+  .app-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .price-history-product { padding: clamp(1rem, 3vw, 1.6rem); overflow-wrap: anywhere; }
 .price-history-product h2 { margin-bottom: .75rem; }
 .price-history-series { padding-block: 1rem; border-top: 1px solid var(--line); }

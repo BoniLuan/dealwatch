@@ -73,7 +73,7 @@ class AlertPriceHistoryTests(TestCase):
         channel.refresh_from_db()
         message = SimpleNamespace(id=message_id, date=publication_time, message=content, noforwards=protected)
         with patch("monitoring.collection.timezone.now", return_value=publication_time):
-            persist_page(channel, prepare_page([message]), "", message_id, publication_time, False)
+            persist_page(channel, prepare_page([message]), channel.identifier[1:], message_id, publication_time, False)
         deliveries = Delivery.objects.filter(publication__source=channel, publication__message_id=message_id)
         deliveries.update(status=status, bot_message_id=message_id if status == Delivery.Status.SENT else None)
         return deliveries.get(user=self.owner)
@@ -101,6 +101,21 @@ class AlertPriceHistoryTests(TestCase):
         self.assertContains(response, "Data, hora e preço")
         self.assertNotContains(response, URL)
         self.assertIn("no-store", response.headers["Cache-Control"])
+        index = self.client.get(reverse("alerts:price_index"))
+        self.assertContains(index, self.url())
+        self.assertContains(index, 'aria-current="page">Histórico de preços')
+
+    def test_history_navigation_is_available_without_observations(self):
+        index = reverse("alerts:price_index")
+        self.assertEqual(self.client.get(index).status_code, 302)
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(reverse("alerts:dashboard")), index)
+        self.assertContains(self.client.get(index), self.url())
+        self.assertNotContains(self.client.get(index), self.url(self.other_alert))
+        response = self.client.get(self.url())
+        self.assertContains(response, "Ainda não há preços comparáveis")
+        self.assertContains(response, "As observações começam na versão 0.6.0.")
+        self.assertContains(response, index)
 
     def test_same_value_at_same_time_can_only_count_once(self):
         self.record(1, post("R$ 430,00"))

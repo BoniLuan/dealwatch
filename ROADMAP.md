@@ -1,18 +1,17 @@
-# Roadmap
+# Roadmap for the 0.7.0 cycle
 
-**Current baseline:** DealWatch 0.6.1 is the current release line. See the [release record](ops/RELEASE-0.6.1.md) and the [current product contract](SPEC.md).
+DealWatch 0.6.1 is the current release line. Private price history per alert, personal source preferences and public channel requests are available. See the [release record](ops/RELEASE-0.6.1.md) and [product contract](SPEC.md) for the starting point.
 
-## Price history per alert
+The 0.7.0 feature scope is open. Agree on the milestone based on beta feedback and operational evidence before implementation.
 
-- 0.6.0 adds a private view of comparable prices per alert. During normal beta use, review whether direct links identify enough products, whether condition labels are clear, and whether 20 visible points per series are sufficient. See the [0.6.0 release record](ops/RELEASE-0.6.0.md).
+## Beta observations
 
-## Source management
-
-- 0.6.1 surfaces the price-history navigation and adds personal source preferences and public channel requests. Observe the intake and verification flow during regular beta use.
+- Review whether direct links identify enough products for price history, whether condition labels are clear, and whether 20 visible points per series are sufficient. See the [0.6.0 release record](ops/RELEASE-0.6.0.md).
+- Observe source request intake and verification during regular beta use.
+- Keep cross-source equivalence in observational mode. Evaluate real observations against the [activation criteria](ops/RELEASE-0.5.0.md#observation-and-activation) and obtain explicit approval before enabling suppression.
 
 ## Operational follow-ups
 
-- Keep cross-source equivalence observational. Active suppression remains off. Evaluate real observations against the [activation criteria](ops/RELEASE-0.5.0.md#observation-and-activation) and obtain explicit approval before a mode change.
 - Review representative web and worker load, SQLite growth, and intermittent timeouts at the two-process test startup barrier. Exercise source revocation, link changes, uncertain sends and recovery beyond six hours in controlled tests.
 - Confirm authorization separately for each new source and for links and media reuse. Prefer the owned lab for controlled live checks when automation cannot cover an indispensable behavior.
 - Consider longer HSTS retention after observing renewal and HTTPS stability. Vigil integration is deferred.

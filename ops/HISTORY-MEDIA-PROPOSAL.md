@@ -1,4 +1,6 @@
-# Future history thumbnails
+# Original proposal for history thumbnails
+
+This design predates the 0.3.0 private photo pilot. See the [pilot runbook](PRIVATE-MEDIA-PILOT.md) for the implemented scope, grants and fallback behavior.
 
 Evaluate a limited pilot on an owned or explicitly authorized source. Permission to collect a post or display its link does not authorize copying or displaying its media. Confirm the applicable platform terms, source agreement and content rights. Require a separate source-level media authorization and skip protected posts and channels. [Telegram API terms](https://core.telegram.org/api/terms) · [Telegram content licensing terms](https://telegram.org/tos/content-licensing?setln=en)
 
@@ -6,5 +8,3 @@ Evaluate a limited pilot on an owned or explicitly authorized source. Permission
 - **Worker and database.** Run acquisition after committing delivery records, with bounded pending work and retries, isolated from the time-sensitive collector and outside SQLite transactions. Store metadata only in SQLite. Keep binary files in a private directory with atomic publication, a disk quota and bounded concurrency for decoding and resizing. Revalidate content type and dimensions, strip metadata, serve a fixed raster format, and reject files outside the pixel or byte budget. Review peak worker memory against the current 320 MiB limit before choosing decoder or dependencies.
 - **Access and lifecycle.** A thumbnail endpoint should require authentication and a delivery owned by the current user, then recheck the live source authorization and publication retention on each request. Keep responses private and no-store. Never expose files through a public static mount. Revocation immediately blocks reads and cancels downloads. A bounded sweep deletes expired or revoked references and removes unreferenced files after the same 90-day window or earlier upon revocation. Keep the SQLite database restorable without thumbnail files.
 - **Deduplication and capacity.** Reuse one publication reference across its recipient deliveries. If needed, use a digest of the normalized raster bytes to share identical files, while authorization stays tied to each publication reference. An estimate of 100 eligible photos per day at 40 KiB over 90 days is about 352 MiB before filesystem overhead. Use measurements and a quota before scaling. Include a no-media card, failure recovery, revocation and cross-account denial in the pilot acceptance checks.
-
-This is a design proposal for a future milestone. The current history stores and renders no image data.

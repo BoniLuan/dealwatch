@@ -1,8 +1,8 @@
 # DealWatch
 
-DealWatch monitors authorized Telegram channels and sends personalized deal alerts. **0.6.1 is the current release line.** Production is at [dealwatch.boniluan.com](https://dealwatch.boniluan.com/). The [public guide](https://dealwatch.boniluan.com/guia/) explains how to use the application in Brazilian Portuguese. The latest deployed revision, image, checks and rollback are in the [0.6.1 release record](ops/RELEASE-0.6.1.md).
+DealWatch monitors authorized Telegram channels and sends personalized deal alerts. **0.6.1 is the current release line.** Production is at [dealwatch.boniluan.com](https://dealwatch.boniluan.com/). The [public guide](https://dealwatch.boniluan.com/guia/) explains how to use the application in Brazilian Portuguese. The deployed application revision, image and rollback are in the [0.6.1 release record](ops/RELEASE-0.6.1.md). The production runbook records the subsequent
 
-Start with [AGENTS.md](AGENTS.md) for working agreements, [SPEC.md](SPEC.md) for the product contract, [ARCHITECTURE.md](ARCHITECTURE.md) for system behavior, and [ROADMAP.md](ROADMAP.md) for priorities.
+Start with [AGENTS.md](AGENTS.md) for working agreements, [SPEC.md](SPEC.md) for the product contract, [ARCHITECTURE.md](ARCHITECTURE.md) for system behavior, and [ROADMAP.md](ROADMAP.md) for the 0.7.0 handoff.
 
 ## Repository map
 
@@ -37,6 +37,6 @@ The Django suite covers user and staff isolation, worker recovery, parser regres
 | 0.3.0 | [Contextual prices, flexible matching, private media and history removal](ops/RELEASE-0.3.0.md) |
 | 0.2.0 | [Discovery 2.0 rollout](ops/RELEASE-0.2.0.md) |
 
- Release records are point-in-time evidence. Use the latest record for the deployed baseline.
+ Release records describe their rollout dates. Use
 
 Use the development settings and a disposable SQLite directory for native Django tests.

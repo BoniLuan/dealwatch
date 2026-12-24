@@ -23,3 +23,5 @@ DealWatch is a personalized deal monitor in beta. See the [current baseline and 
 The app uses source wording as evidence. It can omit a title, omit a link, or report an ambiguous price when the evidence is incomplete. It does not use OCR, AI, external product catalogs, link resolution or scraping. Price history requires a reliably identified product and comparable total. Observed prices do not establish availability or market minima. See the [roadmap](ROADMAP.md#price-history-per-alert).
 
 See [architecture](ARCHITECTURE.md) for the security boundaries and worker behavior, md) for earlier validation evidence.
+
+Source and media permissions govern use of restored content. Separate retention applies to encrypted backup copies. See

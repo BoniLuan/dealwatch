@@ -60,3 +60,5 @@ At reservation, a single indexed lookup looks for a confirmed send to the same u
 The application uses the rollback journal. Django uses immediate transactions and a five-second busy timeout. Network I/O happens outside transactions, and asynchronous worker tasks bridge ORM calls through a synchronous thread with bounded lock retries. The automated two-process test checks concurrent alert edits and delivery changes, cursor consistency and SQLite integrity under a bounded synthetic workload. Its process-start barrier can time out under contention. Review observed load before considering WAL or PostgreSQL.
 
 The 0.5.0 migration adds nullable offer, source and diagnostic columns and an index. Preserve additive schemas during a compatible code rollback to retain the delivery ledger.
+
+## Recovery storage boundary

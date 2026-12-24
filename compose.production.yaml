@@ -11,7 +11,6 @@ x-runtime: &runtime
   mem_limit: 320m
   cpus: 0.75
   pids_limit: 48
-  restart: "on-failure:5"
   logging:
     driver: json-file
     options:
@@ -51,6 +50,7 @@ services:
   worker:
     <<: *runtime
     profiles: [telegram]
+    restart: unless-stopped
     stop_grace_period: 45s
     environment:
       DJANGO_SETTINGS_MODULE: config.settings

@@ -22,6 +22,6 @@ The 0.7.0 feature scope is open. Agree on the milestone based on beta feedback a
 
 ## Completed and deferred
 
-- The MVP was completed on 2026-12-10. Discovery 2.0, private history and media, the public guide, Telegram onboarding, and offer quality are recorded in the [deployed release index](README.md#deployed-releases).
+- The MVP was completed on 2026-12-10. Discovery 2.0, private history and media, the public guide, Telegram onboarding, and offer quality are recorded in the [deployed release index](README.md#releases).
 - The current Telegram bot avatar was configured and approved by the owner during the 0.4.0 cycle. Versioned design assets remain optional references for future design work.
-- Broader media use, payment-method preferences, portfolio and publicity work remain deferred. Public Git hosting and any push require the owner's authorization.
+- Broader media use and payment-method preferences remain deferred.

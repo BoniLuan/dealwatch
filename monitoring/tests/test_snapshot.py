@@ -52,7 +52,8 @@ class SnapshotTests(SimpleTestCase):
 
     def test_rejects_private_telegram_paths_and_unrestricted_directories(self):
         directory = self.local / "unchecked"
-        directory.mkdir(mode=0o755)
+        directory.mkdir()
+        directory.chmod(0o755)
         with self.assertRaisesMessage(CommandError, "directory must be private"):
             call_command("sqlite_snapshot", "backup", "--directory", str(directory), stdout=StringIO())
         with self.assertRaisesMessage(CommandError, "path inside DealWatch"):

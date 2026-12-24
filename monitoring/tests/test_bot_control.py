@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 from asgiref.sync import async_to_sync
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -59,6 +59,7 @@ class BotInteractionTests(TestCase):
         for kind in ("invalid", "expired", "used", "linked"):
             self.assertNotIn(code, control_message(kind).text)
 
+    @override_settings(DEALWATCH_PUBLIC_URL="https://dealwatch.example.test/")
     def test_commands_require_private_sender_and_explain_unlinked_state(self):
         redeem_code(issue_code(self.alice), 11, timezone.now())
         updates = [

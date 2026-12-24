@@ -100,6 +100,7 @@ class ProductIdentificationTests(SimpleTestCase):
                 self.assertNotEqual(interpret_offers(edit)[0].signature, original)
         self.assertIsNone(interpret_offers(ITEM.replace(SHOP, "https://amzn.to/ShortExample"))[0].signature)
 
+    @override_settings(DEALWATCH_PUBLIC_URL="https://dealwatch.example.test/")
     def test_telegram_title_is_escaped_and_price_details_keep_priority(self):
         offer = interpret_offers(ITEM)[0]
         snapshot = offer.quality.snapshot(True)

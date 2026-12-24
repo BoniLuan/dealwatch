@@ -12,6 +12,7 @@ from monitoring.prices import interpret_offers
 
 
 class NotificationFormatTests(SimpleTestCase):
+    @override_settings(DEALWATCH_PUBLIC_URL="https://dealwatch.example.test/")
     def test_html_payload_inline_buttons_and_malicious_names(self):
         snapshot = interpret_offers("R$ 439,99 no Pix ou 10x R$ 45 sem juros")[0].price.snapshot()
         match = SimpleNamespace(name="<a href='https://bad.invalid'>&Oferta</a>", price_decision=snapshot)

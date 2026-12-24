@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 from django.contrib.auth import get_user_model
 from django.db import connection
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -18,6 +18,7 @@ def update(id, chat, code, chat_type="private", sender_id=None):
     }}
 
 
+@override_settings(TELEGRAM_BOT_USERNAME="DealWatchExampleBot")
 class LinkingTests(TestCase):
     @classmethod
     def setUpTestData(cls):

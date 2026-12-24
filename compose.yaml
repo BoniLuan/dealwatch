@@ -7,7 +7,7 @@ x-dealwatch: &dealwatch
   image: dealwatch-dev:0.6.1
   user: "${DEALWATCH_UID:-1000}:${DEALWATCH_GID:-1000}"
   environment:
-    DEALWATCH_BOT_USERNAME: "${DEALWATCH_BOT_USERNAME:-DealWatchExampleBot}"
+    DEALWATCH_BOT_USERNAME: "${DEALWATCH_BOT_USERNAME:-}"
   read_only: true
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
@@ -27,6 +27,8 @@ services:
         target: /app/.local/data
         bind:
           create_host_path: false
+    ports:
+      - "127.0.0.1:${DEALWATCH_DEV_PORT:-8000}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz/', timeout=2)"]
       interval: 30s

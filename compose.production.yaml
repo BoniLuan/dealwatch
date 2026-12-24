@@ -37,7 +37,7 @@ services:
       DEALWATCH_CSRF_TRUSTED_ORIGINS: "${DEALWATCH_CSRF_TRUSTED_ORIGINS:-}"
       DEALWATCH_TRUSTED_PROXY_IPS: "${DEALWATCH_TRUSTED_PROXY_IPS:-}"
       DEALWATCH_HSTS_SECONDS: "${DEALWATCH_HSTS_SECONDS:-0}"
-      DEALWATCH_BOT_USERNAME: "${DEALWATCH_BOT_USERNAME:-DealWatchExampleBot}"
+      DEALWATCH_BOT_USERNAME: "${DEALWATCH_BOT_USERNAME:-}"
     volumes: [*data]
     secrets: [web_key]
     healthcheck:
@@ -55,8 +55,8 @@ services:
     environment:
       DJANGO_SETTINGS_MODULE: config.settings
       DEALWATCH_CROSS_SOURCE_DEDUPE: "${DEALWATCH_CROSS_SOURCE_DEDUPE:-observe}"
-      DEALWATCH_PUBLIC_URL: "${DEALWATCH_PUBLIC_URL:-https://dealwatch.example.test/}"
-      DEALWATCH_BOT_USERNAME: "${DEALWATCH_BOT_USERNAME:-DealWatchExampleBot}"
+      DEALWATCH_PUBLIC_URL: "${DEALWATCH_PUBLIC_URL:-}"
+      DEALWATCH_BOT_USERNAME: "${DEALWATCH_BOT_USERNAME:-}"
     entrypoint: ["/bin/sh", "-ec", "umask 077; set -a; . /app/.local/telegram/worker.env; exec \"$@\"", "dealwatch-worker"]
     command: ["python", "manage.py", "telegram_worker"]
     volumes:

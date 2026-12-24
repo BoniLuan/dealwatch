@@ -53,7 +53,7 @@ A background task coalesces administrative notices into one batch per 15 minutes
 
 An evidence digest requires one identifiable offer, explicit seller, exact direct product URL, stable product wording and identified monetary conditions. A title and price alone are insufficient. Short links and incomplete evidence do not produce a suppression candidate. Distinct variants, sellers, URLs or terms stay independent.
 
-At reservation, a single indexed lookup looks for a confirmed send to the same user and chat binding from a different source, within six hours of the publication and the earlier send. Previously hidden entries still count. Pending, failed, uncertain and suppressed deliveries cannot be anchors. This comparison window is separate from Telegram recovery. In 0.5.0 the worker records the previous delivery ID while allowing the normal send. The release record defines the mode switch and the criteria for an explicitly approved future activation. [Observation and activation](ops/RELEASE-0.5.0.md#observation-and-activation)
+At reservation, a single indexed lookup looks for a confirmed send to the same user and chat binding from a different source, within six hours of the publication and the earlier send. Previously hidden entries still count. Pending, failed, uncertain and suppressed deliveries cannot be anchors. This comparison window is separate from Telegram recovery. In 0.5.0 the worker records the previous delivery ID while allowing the normal send. The release notes describe the review and approval required before changing this mode. [Observation and activation](ops/RELEASE-0.5.0.md#observation-and-activation)
 
 ## SQLite and migrations
 
@@ -62,3 +62,5 @@ The application uses the rollback journal. Django uses immediate transactions an
 The 0.5.0 migration adds nullable offer, source and diagnostic columns and an index. Preserve additive schemas during a compatible code rollback to retain the delivery ledger.
 
 ## Recovery storage boundary
+
+The SQLite snapshot command uses SQLite's online backup API and validates integrity. Store database snapshots and other recovery materials privately. Verify database restoration in an isolated directory and reconcile disputed deliveries and checkpoints before restarting a worker.

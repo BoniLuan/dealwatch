@@ -1,6 +1,6 @@
 # DealWatch specification
 
-DealWatch is a personalized deal monitor in beta. See the [current baseline and release index](README.md#deployed-releases).
+DealWatch is a personalized deal monitor in beta. See the [current baseline and release index](README.md#releases).
 
 ## Product contract
 
